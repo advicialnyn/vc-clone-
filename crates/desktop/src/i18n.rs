@@ -158,6 +158,23 @@ impl Lang {
             _ => "other",
         }
     }
+
+    fn grouped(self, n: u64) -> String {
+        let separator = match self {
+            Lang::En | Lang::Ja | Lang::ZhHans | Lang::Ko | Lang::Hi => ',',
+            Lang::De | Lang::Es | Lang::It | Lang::PtBr | Lang::Tr | Lang::Id => '.',
+            Lang::Uk | Lang::Ru | Lang::Fr | Lang::Pl | Lang::Cs => '\u{a0}',
+        };
+        let digits = n.to_string();
+        let mut out = String::new();
+        for (i, digit) in digits.chars().enumerate() {
+            if i > 0 && (digits.len() - i).is_multiple_of(3) {
+                out.push(separator);
+            }
+            out.push(digit);
+        }
+        out
+    }
 }
 
 pub struct Texts {
@@ -265,7 +282,13 @@ pub fn tf(key: &str, args: &[(&str, &dyn Display)]) -> String {
     fill(t(key), args)
 }
 
+/// `n` with the language's separator between every three digits.
+pub fn grouped(n: u64) -> String {
+    lang().grouped(n)
+}
+
 /// The form of `key` for `n` (`key.one`, `key.few`, `key.many` or `key.other`), with `{n}` and each `{name}` replaced.
+/// An `n` in `args` is written in place of the plain number.
 pub fn tn(key: &str, n: u64, args: &[(&str, &dyn Display)]) -> String {
     let texts = texts();
     let form = format!("{key}.{}", texts.lang.plural(n));
@@ -275,7 +298,8 @@ pub fn tn(key: &str, n: u64, args: &[(&str, &dyn Display)]) -> String {
         let english = format!("{key}.{}", Lang::En.plural(n));
         texts.english.get(&english).cloned().unwrap_or_else(|| texts.get(&format!("{key}.other")))
     };
-    fill(text.replace("{n}", &n.to_string()), args)
+    let text = if args.iter().any(|(name, _)| *name == "n") { text } else { text.replace("{n}", &n.to_string()) };
+    fill(text, args)
 }
 
 /// A text made again each time it is drawn, so a language switch reaches it too.
@@ -533,6 +557,13 @@ mod tests {
         assert_eq!([0, 1, 2].map(|n| Lang::Fr.plural(n)), ["one", "one", "other"]);
         assert_eq!([0, 1, 2].map(|n| Lang::En.plural(n)), ["other", "one", "other"]);
         assert_eq!([1, 2].map(|n| Lang::Ja.plural(n)), ["other", "other"]);
+    }
+
+    #[test]
+    fn thousands_are_apart() {
+        assert_eq!([0, 999, 5_300, 1_234_567].map(|n| Lang::En.grouped(n)), ["0", "999", "5,300", "1,234,567"]);
+        assert_eq!(Lang::De.grouped(5_300), "5.300");
+        assert_eq!(Lang::Uk.grouped(5_300), "5\u{a0}300");
     }
 
     #[test]

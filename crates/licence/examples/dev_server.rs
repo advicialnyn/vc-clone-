@@ -3,14 +3,16 @@
 
 use axum::extract::State as Shared;
 use axum::http::StatusCode;
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::{Json, Router};
+use mimvox_licence::cloud::{Balance, Pack, Prices, Proof};
 use mimvox_licence::{Licence, Receipt, State, dev_signing_key, open, seal};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 
 type Active = Arc<Mutex<Option<String>>>;
-type Reply = Result<String, (StatusCode, Json<Value>)>;
+type Refusal = (StatusCode, Json<Value>);
+type Reply = Result<String, Refusal>;
 
 const ANOTHER_COMPUTER: &str = "ffffffffffffffffffffffffffffffff";
 const PORT: u16 = 8799;
@@ -25,7 +27,7 @@ fn licence() -> Licence {
     }
 }
 
-fn refused(error: &str) -> (StatusCode, Json<Value>) {
+fn refused(error: &str) -> Refusal {
     (StatusCode::BAD_REQUEST, Json(json!({ "error": error })))
 }
 
@@ -43,6 +45,27 @@ async fn check(Shared(active): Shared<Active>, Json(asked): Json<Value>) -> Repl
     let state = if active.as_deref() == Some(device.as_str()) { State::Active } else { State::Moved };
     println!("{} take={take}: {state:?}", mimvox_licence::label(licence.number));
     Ok(seal(&Receipt { v: 1, licence: licence.id, device, state, at: "development".into() }, &key))
+}
+
+async fn prices() -> Json<Prices> {
+    let pack = Pack { id: "small".into(), credits: 5_000, usd_cents: 1_000, czk_halere: 23_000 };
+    Json(Prices {
+        rev: 1,
+        workers: vec![1, 3, 8],
+        starter: 300,
+        keep_days: 7,
+        consent: 1,
+        rows: Vec::new(),
+        packs: vec![pack],
+    })
+}
+
+async fn balance(Shared(active): Shared<Active>, Json(proof): Json<Proof>) -> Result<Json<Balance>, Refusal> {
+    open::<Licence>(&proof.licence, &[dev_signing_key().verifying_key()]).map_err(|_| refused("not_a_licence"))?;
+    if active.lock().unwrap().as_ref().is_some_and(|device| *device != proof.device) {
+        return Err((StatusCode::FORBIDDEN, Json(json!({ "error": "not_active" }))));
+    }
+    Ok(Json(Balance { credits: 5_300 }))
 }
 
 #[tokio::main]
@@ -64,6 +87,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("The licence is now used on another computer.");
         }
     });
-    axum::serve(listener, Router::new().route("/v1/check", post(check)).with_state(active)).await?;
+    let router = Router::new()
+        .route("/v1/check", post(check))
+        .route("/v1/cloud/prices", get(prices))
+        .route("/v1/cloud/balance", post(balance))
+        .with_state(active);
+    axum::serve(listener, router).await?;
     Ok(())
 }

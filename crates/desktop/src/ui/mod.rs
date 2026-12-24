@@ -3,6 +3,7 @@ mod awake;
 pub mod book;
 pub mod caption;
 pub mod check;
+pub mod cloud;
 pub mod components;
 pub mod design;
 pub mod editor;

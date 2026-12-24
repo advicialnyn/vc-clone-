@@ -4,7 +4,7 @@ use super::setuprun::{self, SPEECH_MODELS};
 use super::shell::{self, EngineStatus, VoiceInfo};
 use super::theme::{Palette, motion, radius, ty};
 use super::voices::{self, kit};
-use super::{book, errors, events, onboarding, settings};
+use super::{book, cloud, errors, events, onboarding, settings};
 use crate::engine::EngineMsg;
 use crate::engine::protocol::{BookSummary, Hello};
 use crate::i18n::{Said, t, tf};
@@ -157,20 +157,20 @@ impl Default for LicenceState {
 }
 
 #[derive(Clone)]
-struct Link {
+pub(super) struct Link {
     data: PathBuf,
     config: PathBuf,
     keys: Vec<VerifyingKey>,
-    server: String,
+    pub(super) server: String,
 }
 
 impl Link {
-    fn store(&self) -> Store {
+    pub(super) fn store(&self) -> Store {
         Store::new(&self.data, &self.config)
     }
 
     /// Runs `f` on the UI thread unless the data folder changed meanwhile.
-    fn post(&self, f: impl FnOnce(&mut AppState) + Send + 'static) {
+    pub(super) fn post(&self, f: impl FnOnce(&mut AppState) + Send + 'static) {
         let data = self.data.clone();
         events::post(move |s| {
             if s.licence.read.as_deref() == Some(data.as_path()) {
@@ -199,6 +199,20 @@ pub fn number(s: &AppState) -> Option<u32> {
     s.licence.licence.as_ref().map(|l| l.number)
 }
 
+pub(super) fn id(s: &AppState) -> Option<&str> {
+    s.licence.licence.as_ref().map(|l| l.id.as_str())
+}
+
+pub(super) fn server(s: &AppState) -> &str {
+    &s.licence.server
+}
+
+#[cfg(test)]
+pub(super) fn demo_replaced(s: &mut AppState, id: &str) {
+    s.licence.arrived = s.licence.licence.clone().map(|l| Licence { id: id.into(), ..l });
+    arrive(s);
+}
+
 #[cfg(test)]
 pub fn without_key(s: &mut AppState) {
     s.licence.available = false;
@@ -221,7 +235,7 @@ fn usable(s: &AppState) -> bool {
     store::held(s).is_some() || s.licence.active
 }
 
-fn commercial(s: &AppState) -> bool {
+pub(super) fn commercial(s: &AppState) -> bool {
     mode(s) != Mode::Personal
 }
 
@@ -341,7 +355,7 @@ fn usable_model(s: &AppState) -> bool {
     allowed_models(s).any(|id| modules::status(s, id) == modules::Status::On)
 }
 
-fn link(s: &AppState) -> Option<Link> {
+pub(super) fn link(s: &AppState) -> Option<Link> {
     let l = &s.licence;
     let data: &Path = &s.shell.data_dir;
     Some(Link { data: data.into(), config: l.config.clone()?, keys: l.keys.clone(), server: l.server.clone() })
@@ -467,6 +481,7 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
             return false;
         }
     }
+    let comes_on = on && !s.licence.commercial;
     s.licence.commercial = on;
     (s.licence.turning, s.licence.wished) = (None, false);
     if on {
@@ -474,6 +489,9 @@ fn set_mode(s: &mut AppState, on: bool) -> bool {
     }
     s.licence.origin = None;
     shell::engine_follows_mode(s);
+    if comes_on {
+        cloud::confirmed(s);
+    }
     true
 }
 
@@ -500,7 +518,7 @@ pub fn engine_refused(s: &mut AppState) {
     s.licence.notice = Some(Notice::Engine);
 }
 
-fn ask(s: &mut AppState) {
+pub(super) fn ask(s: &mut AppState) {
     if store::ask(s) || s.licence.asking {
         return;
     }
@@ -540,8 +558,12 @@ fn answered(s: &mut AppState, id: &str, take: bool, outcome: Outcome) {
     }
     let lost = match outcome {
         Outcome::Active => {
+            let news = take || !s.licence.active;
             s.licence.active = true;
             (s.licence.lost, s.licence.notice) = (None, None);
+            if news {
+                cloud::confirmed(s);
+            }
             if s.licence.wished {
                 enter(s);
             } else if take {
@@ -714,8 +736,11 @@ fn loaded(s: &mut AppState, result: Result<(Licence, Outcome), Said>) {
 fn arrive(s: &mut AppState) {
     let Some(licence) = s.licence.arrived.take() else { return };
     let id = licence.id.clone();
-    let replaced = s.licence.licence.replace(licence);
-    if commercial(s) && replaced.is_some_and(|old| old.id != id) {
+    let other = s.licence.licence.replace(licence).is_some_and(|old| old.id != id);
+    if other {
+        cloud::forget(s);
+    }
+    if commercial(s) && other {
         set_mode(s, true);
     }
     answered(s, &id, true, Outcome::Active);
@@ -737,6 +762,7 @@ fn remove(s: &mut AppState) {
     }
     let l = &mut s.licence;
     (l.licence, l.arrived, l.active, l.lost, l.notice, l.said) = (None, None, false, None, None, None);
+    cloud::forget(s);
 }
 
 pub fn settle(s: &mut AppState) -> bool {
@@ -790,6 +816,7 @@ fn follow(s: &mut AppState, link: &Link) {
         purchase,
         ..Default::default()
     };
+    cloud::forget(s);
 }
 
 fn stored(link: &Link) -> Stored {
@@ -1265,6 +1292,7 @@ pub fn section(s: &AppState, p: Palette) -> El {
                 .w_full()
                 .gap(8.0)
                 .child(fact(t("licence.number"), said(mimvox_licence::label(l.number))))
+                .children(cloud::usable(s).then(|| row().w_full().pl(162.0).child(cloud::balance_line(s, p))))
                 .child(fact(t("licence.name"), said(l.name.clone())))
                 .child(fact(t("licence.issued"), said(l.issued.clone())))
                 .child(fact(t("licence.state"), state)),
@@ -1571,6 +1599,7 @@ pub fn scenes() -> &'static [super::Scene] {
         ("licence-dialog-first", scene_dialog_first),
         ("licence-dialog-no-model", scene_dialog_no_model),
         ("licence-settings", scene_settings),
+        ("licence-cloud-balance", cloud::scene_balance),
         ("licence-settings-inactive", scene_settings_inactive),
         ("licence-settings-none", scene_settings_none),
         ("licence-settings-remove", scene_settings_remove),
@@ -1587,6 +1616,7 @@ pub fn scenes() -> &'static [super::Scene] {
 mod tests {
     use super::*;
     use crate::engine::path::FullPath;
+    use mimvox_licence::cloud::client::{News, Refused};
     use mimvox_licence::{Receipt, SigningKey, seal};
     use std::io::Read;
 
@@ -1683,6 +1713,61 @@ mod tests {
         assert_eq!((s.licence.dialog, mode(&s)), (None, Mode::Personal), "going back never asks");
         choose(&mut s, true);
         assert_eq!((s.licence.dialog, mode(&s)), (None, ON));
+    }
+
+    /// The licence section is open, and the cloud said that another computer has the licence.
+    fn refused_by_the_cloud() -> AppState {
+        let mut s = AppState::default();
+        cloud::scene_balance(&mut s);
+        s.licence.rules_seen = true;
+        cloud::demo_refused(&mut s);
+        s
+    }
+
+    #[test]
+    fn the_credits_are_asked_for_when_commercial_mode_comes_on() {
+        for (open, asked) in [(true, 1), (false, 0)] {
+            let mut s = refused_by_the_cloud();
+            s.licence.commercial = false;
+            s.settings.open = open;
+            choose(&mut s, true);
+            assert_ne!(mode(&s), Mode::Personal);
+            assert_eq!((s.cloud.asked, cloud::is_refused(&s)), (asked, false), "section open: {open}");
+            choose(&mut s, false);
+            assert_eq!(s.cloud.asked, asked, "Personal mode asks nothing");
+        }
+    }
+
+    #[test]
+    fn the_credits_are_asked_for_when_the_licence_becomes_active_here() {
+        let use_here = |s: &mut AppState| {
+            s.licence.active = false;
+            answered(s, "demo", true, Outcome::Active);
+        };
+        let load_again = |s: &mut AppState| demo_replaced(s, "demo");
+        for confirm in [use_here, load_again] {
+            for (open, commercial, asked) in [(true, true, 1), (false, true, 0), (true, false, 0)] {
+                let mut s = refused_by_the_cloud();
+                (s.settings.open, s.licence.commercial) = (open, commercial);
+                confirm(&mut s);
+                assert_eq!((s.cloud.asked, cloud::is_refused(&s)), (asked, false), "{open} {commercial}");
+            }
+        }
+        let mut s = refused_by_the_cloud();
+        answered(&mut s, "demo", false, Outcome::Active);
+        assert_eq!(s.cloud.asked, 0, "a routine check that changes nothing asks nothing");
+        demo_replaced(&mut s, "another");
+        assert_eq!((s.cloud.asked, cloud::is_refused(&s)), (1, false), "another licence asks once");
+    }
+
+    #[test]
+    fn another_data_folder_forgets_the_balance() {
+        let mut s = AppState::default();
+        cloud::scene_balance(&mut s);
+        let folder = PathBuf::from("/another");
+        let link = Link { data: folder.clone(), config: folder, keys: Vec::new(), server: String::new() };
+        follow(&mut s, &link);
+        assert_eq!(s.cloud.balance, None);
     }
 
     #[test]
@@ -2669,6 +2754,43 @@ mod tests {
         }
         assert!(asked.recv_timeout(std::time::Duration::from_secs(20)).is_ok());
         assert!(asked.recv_timeout(std::time::Duration::from_millis(500)).is_err());
+    }
+
+    #[test]
+    fn a_licence_the_cloud_calls_revoked_is_checked() {
+        for (refused, checks) in [(Refused::Revoked, true), (Refused::NotActive, false), (Refused::Closed, false)] {
+            let disk = Disk::new("cloud-revoked").saved(State::Active);
+            let mut s = disk.app();
+            let (server, asked) = answering(disk.receipt(ID, State::Revoked));
+            s.licence.server = server;
+            s.licence.licence = Some(Disk::licence(ID, 427193));
+            (s.licence.active, s.licence.commercial) = (true, true);
+            cloud::told(&mut s, 0, ID, News::Balance(Err(refused)));
+            assert_eq!(s.licence.asking, checks);
+            assert_eq!(
+                asked.recv_timeout(std::time::Duration::from_millis(if checks { 20_000 } else { 300 })).is_ok(),
+                checks
+            );
+        }
+    }
+
+    #[test]
+    fn a_licence_the_cloud_calls_revoked_is_called_so_only_once_the_mode_has_ended() {
+        for (outcome, expected, notice) in [
+            (Outcome::Active, ON, None),
+            (Outcome::Unreachable("no answer".into()), ON, None),
+            (Outcome::Revoked, Mode::Personal, Some(Notice::Revoked)),
+        ] {
+            let mut s = with_licence(true);
+            s.licence.commercial = true;
+            cloud::told(&mut s, 0, ID, News::Balance(Err(Refused::Revoked)));
+            assert_eq!((mode(&s), &s.licence.notice), (ON, &None));
+            assert_eq!(cloud::words(&s), Some(t("licence.not_accepted")), "before the check has answered");
+            answered(&mut s, ID, false, outcome);
+            settle(&mut s);
+            assert_eq!((mode(&s), &s.licence.notice), (expected, &notice));
+            assert_eq!(cloud::words(&s), Some(t("licence.not_accepted")));
+        }
     }
 
     #[test]
