@@ -309,11 +309,18 @@ So are the takes of Design (`design/turn.rs`, kind `design`), the search for spe
 and the voices of a book's roles (`book/samples.rs`, kind `role`). The chapters of a search are in a file in
 `<data>/queue-books/`, as those of a book. What a search or a voice brings goes to its book's draft, open or not.
 
+When the engine stops by itself, such a job goes back to its place and is made again. When the app was closed, or crashed,
+nothing begins unasked: reading the file (`queue/store.rs`) turns a job that was `running`, or waited to be made again,
+into a `paused` one. A paused job that has no checkpoint to go on from is an interrupted one (`Item::is_interrupted`):
+its row has Try again, and like a paused book it lets the next item start. Texts, and books that the engine had not taken
+yet, begin again by themselves in both cases.
+
 A kind whose jobs can stop and go on gives its `Maker` a `Pauses`: how to pause, the method that goes on from the
 checkpoint, what forbids it now, and how to discard what is kept. `QueueState::job_paused` frees the slot, and
-`jobs::resume` puts the item at the first waiting place, where its next turn sends that method. An item cut off before it
-had a checkpoint begins again. Voice trainings (`train/turn.rs`, kind `train`) work this way. The engine's list of voices
-says which trainings are paused, so one that another program paused or discarded gets or loses its row there.
+`jobs::resume` puts the item at the first waiting place, where its next turn sends that method. An item that the
+engine's stop cut off before it had a checkpoint begins again. Voice trainings (`train/turn.rs`, kind `train`) work this
+way. The engine's list of voices says which trainings are paused, so one that another program paused or discarded gets
+or loses its row there.
 
 ## Speech model: OmniVoice
 

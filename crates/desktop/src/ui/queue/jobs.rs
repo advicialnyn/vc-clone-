@@ -272,9 +272,6 @@ impl Line {
     /// `None` for a job that this version does not make.
     pub fn item(self) -> Option<(Item, Option<u64>)> {
         let method = maker(self.kind)?.methods.iter().find(|m| **m == self.method)?;
-        if self.status == Status::Paused && maker(self.kind)?.pauses.is_none() {
-            return None;
-        }
         let new = NewJob {
             kind: self.kind,
             title: self.title,
@@ -310,12 +307,29 @@ impl Item {
     }
 }
 
+impl Item {
+    /// The app was closed while the job was made, and another turn begins it anew: it waits for the user.
+    pub fn is_interrupted(&self) -> bool {
+        self.job.is_some() && self.status == Status::Paused && !self.goes_on()
+    }
+}
+
 impl QueueState {
     /// The job stopped and can go on: its next turn sends `params`.
     pub fn job_paused(&mut self, id: u64, params: Value) {
         let Some(pauses) = self.get(id).and_then(Item::pauses) else { return };
         self.next_turn(id, pauses.method, params);
         self.change(id, |i| (i.status, i.starts) = (Status::Paused, 0));
+    }
+
+    /// The app was closed during the job, or before a job that the engine's stop ended was made again.
+    pub fn app_closed(&mut self, id: u64) {
+        let theirs = |i: &Item| i.job.as_ref().is_some_and(|job| job.about.value["theirs"] == true);
+        if self.get(id).is_some_and(theirs) {
+            self.stopped(id);
+        } else {
+            self.change(id, |i| (i.status, i.starts) = (Status::Paused, 0));
+        }
     }
 
     /// What the item sends at its next turn.
@@ -582,7 +596,6 @@ pub(in crate::ui) mod tests {
         let changes = [
             ("redub.dub", "redub.sing"),
             (r#""status":"waiting""#, r#""status":"dreaming""#),
-            (r#""status":"waiting""#, r#""status":"paused""#),
             (r#""kind":"dub""#, r#""kind":"train""#),
             (r#""method":"redub.dub","#, ""),
         ];
@@ -648,17 +661,70 @@ pub(in crate::ui) mod tests {
         assert_eq!(back.get(2).unwrap().job.as_ref().unwrap().video, Some(full(&to, "outputs/x.mp4")));
     }
 
+    /// A job of each kind that begins again at another turn.
+    fn one_of_each() -> [NewJob; 5] {
+        [Kind::Dub, Kind::Train, Kind::Design, Kind::Cast, Kind::Role].map(|kind| NewJob {
+            kind,
+            method: maker(kind).unwrap().methods[0],
+            ..job("B")
+        })
+    }
+
+    fn statuses(q: &QueueState) -> Vec<Status> {
+        q.items.iter().map(|i| i.status).collect()
+    }
+
     #[test]
-    fn a_job_that_was_being_made_waits_again_after_a_restart() {
-        let folder = store::Folder::new("job-restart");
-        let mut q = QueueState::default();
-        q.add_job(job("B"), 1.0);
-        for n in 1..=MAX_STARTS {
-            q.started(1);
-            save(&mut q, &folder);
-            q = load(&folder);
-            let status = if n < MAX_STARTS { Status::Waiting } else { Status::Failed };
-            assert_eq!(q.get(1).unwrap().status, status);
+    fn a_job_cut_off_by_closing_the_app_keeps_its_place_until_the_user_asks() {
+        for new_job in one_of_each() {
+            let kind = new_job.kind;
+            let folder = store::Folder::new("job-closed");
+            let mut q = QueueState::default();
+            q.add_job(job("before"), 1.0);
+            q.add_job(new_job, 2.0);
+            q.add(new("after"), 3.0);
+            q.started(2);
+            let running = save(&mut q, &folder);
+            assert_eq!(running["items"][2]["status"], "running", "as every build so far saved it");
+            for _ in 0..=MAX_STARTS {
+                q = load(&folder);
+                assert_eq!(names(&q), ["before", "B", "after"], "{kind:?}");
+                assert_eq!(statuses(&q), [Status::Waiting, Status::Paused, Status::Waiting], "{kind:?}");
+                assert!(q.get(2).unwrap().is_interrupted() && q.kept.is_empty(), "{kind:?}");
+                q.dirty = true;
+                let saved = save(&mut q, &folder);
+                let mut was = running["items"][2].clone();
+                (was["status"], was["starts"]) = (json!("paused"), json!(0));
+                assert_eq!(saved["items"][2], was, "{kind:?}: no new field");
+                by_the_released_version(&folder, |_| ());
+            }
+            q.retry(2);
+            assert_eq!((statuses(&q), q.first_waiting()), (vec![Status::Waiting; 3], Some(2)), "as Resume does");
         }
+    }
+
+    #[test]
+    fn the_engine_stopping_puts_a_job_back_and_closing_before_its_next_start_holds_it() {
+        for new_job in one_of_each() {
+            let folder = store::Folder::new("job-stopped");
+            let mut q = QueueState::default();
+            q.add_job(new_job, 1.0);
+            q.started(1);
+            q.cut_off(1, "stopped".into());
+            assert_eq!(statuses(&q), [Status::Waiting]);
+            save(&mut q, &folder);
+            assert_eq!(statuses(&load(&folder)), [Status::Paused]);
+        }
+    }
+
+    #[test]
+    fn a_search_of_another_program_is_over_when_the_app_closes() {
+        let folder = store::Folder::new("job-theirs");
+        let mut q = QueueState::default();
+        let theirs = NewJob { about: json!({ "theirs": true }), ..one_of_each().into_iter().nth(3).unwrap() };
+        q.add_job(theirs, 1.0);
+        q.started(1);
+        save(&mut q, &folder);
+        assert_eq!(statuses(&load(&folder)), [Status::Stopped], "this app has nothing to start it with");
     }
 }

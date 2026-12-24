@@ -242,6 +242,7 @@
   "queue.retry": "重试",
   "queue.stop": "停止",
   "queue.stopped": "已停止",
+  "queue.interrupted": "应用关闭时中断",
   "queue.part": "第 {k} 部分，共 {total} 部分",
   "queue.made_in": "用时 {time}",
   "queue.waits_for": "等待中：{why}",

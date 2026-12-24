@@ -82,7 +82,8 @@
   lub tłumaczenie czeka na sprawdzenie, otworzysz je na karcie Montaż z wiersza w zakładce Kolejka. Trening głosu też
   może czekać w kolejce, jeden głos po drugim, a z jego wiersza można go wstrzymać i wznowić. W kolejce czekają teraz
   także nowe głosy z karty Tworzenie, szukanie mówców w książce, nowe głosy dla jej ról i rozdziały do ponownego
-  przeczytania.
+  przeczytania. Zadanie przerwane zamknięciem aplikacji nie zaczyna się samo od nowa: czeka w kolejce, aż naciśniesz
+  **Ponów**.
 * **Głosy z Tworzenia nie brzmią już głucho:** w 39 językach, które czyta dots.tts, utworzony głos przejmował głuchy
   dźwięk „jak z rury” z nagrania rodzimego mówcy, od którego uczy się wymowy. 48 takich nagrań zastąpiono czystymi.
 * **Całe zdania po japońsku, koreańsku i chińsku z ZONOS3-Mini:** z głosem, który mówi powoli, ZONOS3-Mini urywał w

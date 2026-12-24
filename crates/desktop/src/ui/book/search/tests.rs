@@ -192,7 +192,7 @@ fn what_is_gone_at_its_turn_fails_the_search() {
 }
 
 #[test]
-fn a_search_comes_back_with_its_text_and_one_cut_off_waits_again() {
+fn a_search_comes_back_with_its_text_and_only_a_stopped_engine_makes_it_again() {
     let folder = store::Folder::new("search-back");
     let mut s = app();
     add(&mut s, false);
@@ -207,13 +207,28 @@ fn a_search_comes_back_with_its_text_and_one_cut_off_waits_again() {
     store::by_the_released_version(&folder, |_| ());
     let mut t = app();
     t.queue = books::tests::load(&folder);
-    assert_eq!(states(&t), [("Moby", Waiting)]);
+    queue::pump(&mut t);
+    assert_eq!((states(&t), asked(&t)), (vec![("Moby", Paused)], vec![]));
     let was = sent(&s, "book.cast");
+    queue::retry(&mut t, 1);
     queue::pump(&mut t);
     assert_eq!(sent(&t, "book.cast"), was);
 
     on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
     assert_eq!((states(&s)[0].1, finding_speakers(&s)), (Waiting, false));
+}
+
+#[test]
+fn find_who_speaks_takes_the_place_of_an_interrupted_search() {
+    let folder = store::Folder::new("search-anew");
+    let mut s = app();
+    add(&mut s, false);
+    books::tests::save(&mut s.queue, &folder);
+    let mut s = app();
+    s.queue = books::tests::load(&folder);
+    assert!(of_draft(&s).is_none(), "the button is there");
+    add(&mut s, false);
+    assert_eq!(states(&s), [("Moby", Running)]);
 }
 
 #[test]

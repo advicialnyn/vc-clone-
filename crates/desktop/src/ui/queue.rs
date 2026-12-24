@@ -360,6 +360,9 @@ impl QueueState {
     }
 
     pub fn retry(&mut self, id: u64) {
+        if self.get(id).is_some_and(Item::is_interrupted) {
+            return self.go_on(id);
+        }
         let again = |i: &Item| i.id == id && matches!(i.status, Status::Failed | Status::Stopped);
         let Some(at) = self.items.iter().position(again) else { return };
         self.play_again(id);

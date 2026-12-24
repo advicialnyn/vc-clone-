@@ -84,6 +84,8 @@
   transkrip atau terjemahan siap ditinjau, barisnya di tab Antrean membukanya di Sunting. Pelatihan suara juga bisa
   menunggu di antrean, satu suara demi satu, serta dijeda dan dilanjutkan dari barisnya. Suara baru di Desain, pencarian
   penutur dalam buku, suara baru untuk peran-perannya, dan bab yang dibacakan ulang kini juga menunggu di antrean.
+  Pekerjaan yang terputus karena aplikasi ditutup tidak dimulai lagi dengan sendirinya: pekerjaan itu menunggu di
+  antrean sampai Anda menekan **Coba lagi**.
 * **Suara dari Desain tidak lagi terdengar teredam:** pada 39 bahasa yang dibaca dots.tts, suara yang didesain ikut
   terdengar teredam, "seperti di dalam pipa", seperti rekaman penutur asli yang menjadi sumber pelafalannya. 48 rekaman
   itu diganti dengan rekaman yang jernih.

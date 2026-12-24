@@ -248,6 +248,7 @@
   "queue.retry": "Ponów",
   "queue.stop": "Zatrzymaj",
   "queue.stopped": "Zatrzymano",
+  "queue.interrupted": "Przerwano, gdy aplikacja została zamknięta",
   "queue.part": "część {k} z {total}",
   "queue.made_in": "utworzono w {time}",
   "queue.waits_for": "Oczekiwanie: {why}",

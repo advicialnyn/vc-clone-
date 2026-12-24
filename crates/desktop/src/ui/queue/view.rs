@@ -440,6 +440,7 @@ fn book_row(s: &AppState, p: Palette, item: &Item) -> El {
 fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
     let id = item.id;
     let jobs::Row { said, part, play, buttons } = (maker.row)(s, p, item);
+    let said = if item.is_interrupted() { format!("{} · {said}", t("queue.interrupted")) } else { said };
     let mark = |glyph, ink| el().size(SLOT, SLOT).center().child(icon_el(glyph, 16.0, ink).a11y_hidden());
     let lead = play.unwrap_or_else(|| match item.status {
         Status::Failed => mark(&icons::ALERT, p.bad),
@@ -465,7 +466,7 @@ fn job_row(s: &AppState, p: Palette, item: &Item, maker: &jobs::Maker) -> El {
                 .children(why.map(|why| licence::personal_note(p, format!("queue-personal{id}"), why))),
         );
     let can_be_next = item.status == Status::Waiting && s.queue.first_waiting() != Some(id);
-    let again = matches!(item.status, Status::Failed | Status::Stopped);
+    let again = matches!(item.status, Status::Failed | Status::Stopped) || item.is_interrupted();
     let end = match item.status {
         Status::Running => stop_button(p, move |s| ask_or_end(s, id)),
         _ => {
@@ -513,7 +514,7 @@ fn pause_or_resume(s: &AppState, p: Palette, item: &Item, pauses: &jobs::Pauses)
         return Some(pause.build(p));
     }
     let why = (pauses.blocked)(s, item);
-    (item.status == Status::Paused).then(|| {
+    (item.status == Status::Paused && !item.is_interrupted()).then(|| {
         resume_button(s, p, format!("queue-job-resume-{id}"), why, move |s| {
             s.queue.asks = None;
             jobs::resume(s, id);
@@ -868,6 +869,25 @@ fn scene_side_jobs(s: &mut AppState) {
     item.book.as_mut().expect("a book").step = Step::Reread;
 }
 
+/// The app was closed while a job was made, one of each kind that begins again.
+fn scene_interrupted(s: &mut AppState) {
+    scene_edits(s);
+    let edit = s.queue.running().and_then(|id| s.queue.get(id)).cloned().expect("an edit job");
+    scene_side_jobs(s);
+    (s.redub, s.train, s.design, s.book) = Default::default();
+    s.queue.items.insert(0, Item { id: s.queue.next_id, ..edit });
+    s.queue.next_id += 1;
+    let mut kinds = Vec::new();
+    s.queue.items.retain_mut(|i| {
+        let job = i.job.is_some() && !i.goes_on() && i.status != Status::Done;
+        if job && !kinds.contains(&i.kind) {
+            kinds.push(i.kind);
+            i.status = Status::Paused;
+        }
+        i.status != Status::Running && (i.job.is_none() || i.status == Status::Paused)
+    });
+}
+
 fn scene_discard(s: &mut AppState) {
     scene_trainings(s);
     s.queue.asks = s.queue.items.iter().find(|i| i.goes_on()).map(|i| Ask::Remove(i.id));
@@ -1042,6 +1062,7 @@ pub fn scenes() -> &'static [crate::ui::Scene] {
         ("queue_remove_lines", scene_remove_lines),
         ("queue_trainings", scene_trainings),
         ("queue_side_jobs", scene_side_jobs),
+        ("queue_interrupted", scene_interrupted),
         ("queue_discard_training", scene_discard),
         ("queue_books_commercial", scene_books_commercial),
         ("queue_books_other_voice", scene_books_other_voice),
@@ -1133,6 +1154,32 @@ mod tests {
     fn the_queue_tab_is_remembered_like_the_others() {
         assert_eq!(Screen::from_key("queue"), Some(Screen::Queue));
         assert_eq!(Screen::Queue.key(), Some("queue"));
+    }
+
+    #[test]
+    fn a_job_cut_off_by_closing_the_app_says_so_and_can_be_tried_again() {
+        let _heavy = CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+        let mut rt = drawn(scene_interrupted);
+        let cut: Vec<(Kind, String)> = rt
+            .state
+            .queue
+            .items
+            .iter()
+            .filter(|i| i.status == Status::Paused)
+            .map(|i| (i.kind, i.id.to_string()))
+            .collect();
+        assert_eq!(cut.len(), 5, "{cut:?}");
+        for (kind, id) in &cut {
+            let key = format!("queue-job-{id}");
+            let said = rt.elements().into_iter().find(|e| e.key.as_ref() == Some(&key)).and_then(|e| e.text).unwrap();
+            assert!(said.starts_with(&format!("{} · ", t("queue.interrupted"))), "{kind:?}: {said}");
+        }
+        let ids: Vec<String> = cut.into_iter().map(|(_, id)| id).collect();
+        assert_eq!((keys(&rt, "queue-retry-"), keys(&rt, "queue-job-resume-")), (ids.clone(), vec![]));
+        assert!(!keys(&rt, "queue-clear").is_empty() && !rt.state.queue.items.iter().any(Item::can_go));
+        click(&mut rt, &format!("queue-retry-{}", ids[0]));
+        let first = rt.state.queue.running().or(rt.state.queue.first_waiting());
+        assert_eq!(first.map(|id| id.to_string()), Some(ids[0].clone()), "before all others that wait");
     }
 
     #[test]

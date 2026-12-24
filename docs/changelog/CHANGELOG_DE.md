@@ -90,7 +90,8 @@
   bereit, öffnen Sie den Text über seine Zeile im Tab „Warteschlange“. Auch das Training einer Stimme kann in der
   Warteschlange warten, eine Stimme nach der anderen, und lässt sich über seine Zeile pausieren und fortsetzen. Auch
   neue Stimmen in „Gestaltung“, die Suche nach den Sprechern eines Buchs, neue Stimmen für seine Rollen und Kapitel, die
-  erneut vorgelesen werden, warten jetzt in der Warteschlange.
+  erneut vorgelesen werden, warten jetzt in der Warteschlange. Ein Auftrag, der beim Schließen der App unterbrochen
+  wurde, startet nicht von selbst neu: Er bleibt in der Warteschlange, bis Sie **Erneut versuchen** drücken.
 * **Stimmen aus Gestaltung klingen nicht mehr dumpf:** In 39 Sprachen, die dots.tts liest, übernahm eine gestaltete
   Stimme den dumpfen Klang „wie aus einem Rohr“ der Aufnahme eines Muttersprachlers, von der sie die Aussprache lernt.
   48 dieser Aufnahmen sind durch klare ersetzt.

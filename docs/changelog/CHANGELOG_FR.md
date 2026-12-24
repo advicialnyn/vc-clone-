@@ -90,7 +90,9 @@
   vous pouvez ouvrir le fichier suivant aussitôt. Quand une transcription ou une traduction est prête à relire, sa ligne
   dans l’onglet File l’ouvre dans « Montage ». L’entraînement d’une voix peut lui aussi attendre dans la file, une voix
   après l’autre, et se mettre en pause ou reprendre depuis sa ligne. Les nouvelles voix de « Créer », la recherche des
-  locuteurs d’un livre, les nouvelles voix de ses rôles et les chapitres à relire attendent aussi dans la file.
+  locuteurs d’un livre, les nouvelles voix de ses rôles et les chapitres à relire attendent aussi dans la file. Une
+  tâche interrompue par la fermeture de l’application ne redémarre pas toute seule : elle attend dans la file jusqu’à
+  ce que vous appuyiez sur **Réessayer**.
 * **Les voix de Créer ne sonnent plus étouffées :** dans 39 des langues que lit dots.tts, une voix créée prenait le son
   étouffé, « comme dans un tuyau », de l’enregistrement du locuteur natif dont elle apprend la prononciation. 48 de ces
   enregistrements sont remplacés par des enregistrements clairs.

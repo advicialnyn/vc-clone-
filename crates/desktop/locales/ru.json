@@ -248,6 +248,7 @@
   "queue.retry": "Повторить",
   "queue.stop": "Остановить",
   "queue.stopped": "Остановлено",
+  "queue.interrupted": "Прервано, когда приложение закрылось",
   "queue.part": "часть {k} из {total}",
   "queue.made_in": "создано за {time}",
   "queue.waits_for": "Ожидание: {why}",

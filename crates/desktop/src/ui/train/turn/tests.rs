@@ -329,7 +329,17 @@ fn a_restart_keeps_every_state() {
 
     let mut new = restarted(&running(), "train-restart");
     listed_with(&mut new, &[]);
+    assert_eq!((states(&new), methods(&new).len()), (vec![("My voice", Paused)], 0), "without a checkpoint");
+    assert!(new.queue.items[0].is_interrupted() && paused_of(&new, &new.shell.voices[0]).is_none());
+    queue::retry(&mut new, 1);
+    queue::pump(&mut new);
     assert_eq!((states(&new), methods(&new)), (vec![("My voice", Running)], vec![START]), "from its beginning");
+
+    let mut new = restarted(&running(), "train-restart");
+    listed_with(&mut new, &[]);
+    pick(&mut new, "my-voice");
+    add(&mut new);
+    assert_eq!((states(&new), methods(&new)), (vec![("My voice", Running)], vec![START]), "one row for the voice");
 
     let mut s = running();
     pause(&mut s);
@@ -368,11 +378,18 @@ fn an_engine_that_stopped_leaves_the_training_where_it_can_go_on() {
         let mut s = app();
         add(&mut s);
         learns(&mut s);
+        let ready = s.shell.engine.clone();
         hear(&mut s, EngineMsg::Exited { code: Some(1), stderr_tail: Default::default() });
         assert_eq!((states(&s), s.train.phase.clone()), (vec![("My voice", Waiting)], Phase::Idle));
         let mut new = restarted(&s, "train-stopped");
-        listed_with(&mut new, if kept { &[("my-voice", 115, true)] } else { &[] });
-        assert_eq!(new.queue.items[0].status, if kept { Paused } else { Running });
+        let voices: &[_] = if kept { &[("my-voice", 115, true)] } else { &[] };
+        listed_with(&mut new, voices);
+        assert_eq!((states(&new), new.queue.items[0].goes_on()), (vec![("My voice", Paused)], kept), "the app closed");
+        s.shell.set_engine(ready);
+        shell::refresh_voices(&mut s);
+        models(&mut s, "ready");
+        listed_with(&mut s, voices);
+        assert_eq!(states(&s), [("My voice", if kept { Paused } else { Running })], "the app stayed open");
     }
 }
 

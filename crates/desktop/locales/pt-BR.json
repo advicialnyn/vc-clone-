@@ -245,6 +245,7 @@
   "queue.retry": "Tentar de novo",
   "queue.stop": "Parar",
   "queue.stopped": "Parado",
+  "queue.interrupted": "Interrompido quando o app foi fechado",
   "queue.part": "parte {k} de {total}",
   "queue.made_in": "feito em {time}",
   "queue.waits_for": "Aguardando: {why}",

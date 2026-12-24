@@ -994,8 +994,8 @@ If you close the window while a voice trains, the app asks first (*Training is r
 - **Pause and close:** waits for the next checkpoint, then closes. Resume later from Voice > Train or the Queue tab.
 - **Keep training:** cancels the close.
 - **Close anyway:** closes at once. On the next start the run shows as *Interrupted* and can be resumed from the last
-  checkpoint (if learning had not started yet, there is no checkpoint, and the training starts again from its beginning
-  by itself).
+  checkpoint. If learning had not started yet, there is no checkpoint: its row in the Queue tab says *Interrupted when
+  the app closed*, and **Try again** starts it from its beginning.
 
 The same recovery applies after a crash or a power cut.
 
@@ -1215,9 +1215,15 @@ Some of these buttons are only an icon; point at one to see its name.
 - **To start other work while items wait**, such as moving the data folder or a change in Modules, press **Pause
   queue**: the work can start when the item being made is done. Otherwise the next item starts first. Press **Resume
   queue** once the work runs, and the queue goes on after it.
-- **After a restart** the queue comes back and goes on by itself, unless it was paused, by you or because a model did
-  not fit in memory. An item that was being made when the app closed or the engine stopped is made again from its
-  beginning; after three such starts it is marked as failed.
+- **After a restart** the queue comes back, and the items that wait start by themselves, unless the queue was paused, by
+  you or because a model did not fit in memory. A text that was being made when the app closed is made again from its
+  beginning. Any other item that was being made waits for you under **Paused**, and the next one starts: a book and a
+  training with a checkpoint have **Resume**. An Edit job, a Design take, a search for who speaks, a role's voice and a
+  training without a checkpoint say *Interrupted when the app closed*, and **Try again** makes them from their beginning,
+  before the others that wait. To keep the computer free after the next start, press **Pause queue** before you close
+  the app.
+- **When the engine stops by itself** while the app is open, the item is made again without a press; after three such
+  starts it is marked as failed. A book, and a training with a checkpoint, are paused instead.
 
 #### Books in the queue
 
@@ -1268,7 +1274,9 @@ waits, the Book screen says so and has **Remove**. The same thing of a book cann
   row takes only its chapters out.
 - **Cancel** names the chapters that it ends with the book. They stay in Finished, also when you resume the book, until
   you press **Try again** or **Remove**.
-- **After a restart** a search or a voice that was being made starts again from its beginning.
+- **After a restart** a search or a voice that was being made is interrupted, and **Try again** makes it from its
+  beginning. A book that waits for such a voice fails at its turn: press **Try again** on the voice first, then on the
+  book.
 - **When the book is gone** from **Your books** at its turn, the item fails, and the next one starts.
 
 The player does not play books from the queue: play their chapters on the Book screen.
@@ -1298,7 +1306,7 @@ job is added: open another file and add that one too.
   row is in the list, so that they are still there after a restart. To delete them, press **Remove** on the row, or
   **Clear finished** once a result was made of them.
 - **Stop** in the queue and **Cancel** in Edit do the same. An Edit job cannot be paused: after **Try again** it is made
-  from its beginning.
+  from its beginning, also when closing the app interrupted it.
 - **When something is gone**, such as the file, the voice or a module, the job fails, its row says what to do, and the
   next item starts.
 - **A video with subtitles** is made at once, without a row in the queue, when only a book is being read: it does not
@@ -1326,7 +1334,7 @@ and train again.
 - **When it cannot start**, for example because the voice was deleted or too few recordings are left, the training fails,
   its row says why, and the next item starts.
 - **After a restart** a training that waited still waits. One that was running is *Interrupted* and has **Resume**; when it
-  had no checkpoint yet, it starts again from its beginning.
+  had no checkpoint yet, it has **Try again**, which starts it from its beginning.
 - **A training started or paused by another program**, through the [API](#settings-the-local-api) or MCP, gets a row too.
 - **Commercial mode:** a training is made in the mode that is on when its turn comes. A voice for personal use only does
   not train in Commercial mode, and its row says why.
@@ -1341,7 +1349,8 @@ the next take at once; the takes that wait are listed under the button, each wit
 - **Only the last 40 takes that you did not keep stay**, and the voices generated for a book's roles count too: after a
   long night, press **Keep** on what you like. The row of a deleted take says *This take is no longer in Design* and has
   no play button.
-- **Stop** ends the take being made. After a restart, a take that was being made starts again from its beginning.
+- **Stop** ends the take being made. After a restart, a take that was being made is interrupted, and **Try again**
+  makes it from its beginning.
 - **Commercial mode:** a take is made in the mode that is on when its turn comes. When that mode does not allow its model,
   the take fails, and its row says why.
 

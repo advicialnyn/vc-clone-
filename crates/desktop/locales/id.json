@@ -242,6 +242,7 @@
   "queue.retry": "Coba lagi",
   "queue.stop": "Hentikan",
   "queue.stopped": "Dihentikan",
+  "queue.interrupted": "Terputus saat aplikasi ditutup",
   "queue.part": "bagian {k} dari {total}",
   "queue.made_in": "dibuat dalam {time}",
   "queue.waits_for": "Menunggu: {why}",

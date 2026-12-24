@@ -54,7 +54,7 @@ fn note(s: &mut AppState, id: u64, change: impl FnOnce(&mut Notes)) {
 }
 
 fn is_open(item: &queue::Item) -> bool {
-    matches!(item.status, Status::Waiting | Status::Running | Status::Paused)
+    matches!(item.status, Status::Waiting | Status::Running | Status::Paused) && !item.is_interrupted()
 }
 
 /// The voice's training that waits, runs or is paused.
@@ -63,10 +63,11 @@ pub(super) fn of_voice<'a>(s: &'a AppState, voice: &str) -> Option<&'a queue::It
 }
 
 fn gave_up(i: &queue::Item, voice: &str) -> bool {
-    i.kind == Kind::Train && i.voice_id == voice && matches!(i.status, Status::Failed | Status::Stopped)
+    let ended = matches!(i.status, Status::Failed | Status::Stopped) || i.is_interrupted();
+    i.kind == Kind::Train && i.voice_id == voice && ended
 }
 
-/// A voice has one row: its next training takes the place of those that failed or were stopped.
+/// A voice has one row: its next training takes the place of those that failed, were stopped or interrupted.
 fn drop_old(s: &mut AppState, voice: &str, but: Option<u64>) {
     let old = |i: &&queue::Item| Some(i.id) != but && gave_up(i, voice);
     let old: Vec<u64> = s.queue.items.iter().filter(old).map(|i| i.id).collect();
@@ -398,9 +399,10 @@ pub(in crate::ui) fn listed(s: &mut AppState) -> bool {
     let its = |i: &&queue::Item| i.kind == Kind::Train && i.goes_on() && i.status != Status::Done && !checkpoint(i);
     let lost: Vec<u64> = s.queue.items.iter().filter(its).map(|i| i.id).collect();
     for id in lost {
+        let open = s.queue.get(id).is_some_and(is_open);
         starts_over(s, id);
         changed = true;
-        if !s.queue.get(id).is_some_and(is_open) {
+        if !open {
             continue;
         }
         let gone = s.queue.get(id).filter(|i| !s.shell.voices.iter().any(|v| v.id == i.voice_id));
@@ -456,6 +458,7 @@ fn row(s: &AppState, p: Palette, item: &queue::Item) -> Row {
         },
         Status::Waiting if item.goes_on() => vec![tf("train.epoch_of", &at)],
         Status::Waiting => vec![epochs],
+        Status::Paused if !item.goes_on() => vec![epochs],
         Status::Paused if notes.interrupted => vec![tf("voices.interrupted", &at)],
         Status::Paused => vec![tf("train.status_paused", &at)],
         Status::Done => {

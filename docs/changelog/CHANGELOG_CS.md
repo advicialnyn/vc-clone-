@@ -74,7 +74,8 @@
   něco jiného, tlačítko se jmenuje **Přidat do fronty** a hned můžete otevřít další soubor. Když je přepis nebo překlad
   připravený ke kontrole, otevřete ho na kartě Úpravy z jeho řádku na kartě Fronta. Ve frontě může čekat i trénink
   hlasu, jeden hlas po druhém, a z jeho řádku ho pozastavíte i obnovíte. Ve frontě teď čekají i ukázky na kartě Návrh,
-  hledání mluvčích v knize, nové hlasy pro její role a kapitoly, které se mají přečíst znovu.
+  hledání mluvčích v knize, nové hlasy pro její role a kapitoly, které se mají přečíst znovu. Práce přerušená zavřením
+  aplikace se sama znovu nespustí: čeká ve frontě, dokud nestisknete **Zkusit znovu**.
 * **Hlasy z Návrhu už nezní tlumeně:** ve 39 jazycích, které čte dots.tts, převzal navržený hlas tlumený zvuk „jako z
   trubky“ z nahrávky rodilého mluvčího, od níž se učí výslovnost. 48 takových nahrávek je nahrazeno čistými.
 * **Celé věty v japonštině, korejštině a čínštině se ZONOS3-Mini:** s hlasem, který mluví pomalu, ZONOS3-Mini přestal

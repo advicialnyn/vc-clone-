@@ -354,7 +354,7 @@ fn a_sample_of_a_deleted_book_fails_and_a_busy_engine_is_asked_again() {
 }
 
 #[test]
-fn stop_ends_a_sample_and_one_cut_off_waits_again() {
+fn stop_ends_a_sample_and_only_a_stopped_engine_makes_it_again() {
     let mut s = app();
     add(&mut s, Role::Narrator);
     cancel(&mut s);
@@ -369,9 +369,32 @@ fn stop_ends_a_sample_and_one_cut_off_waits_again() {
     assert_eq!((&line["kind"], &line["about"]["role"]), (&json!("role"), &json!("narrator")));
     store::by_the_released_version(&folder, |_| ());
     let back = books::tests::load(&folder);
-    assert_eq!((back.items[0].status, &back.items[0].params), (Waiting, &s.queue.items[0].params));
+    assert_eq!((back.items[0].status, &back.items[0].params), (Paused, &s.queue.items[0].params));
     on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });
     assert_eq!((states(&s)[0].1, making_voice(&s)), (Waiting, false));
+}
+
+#[test]
+fn a_book_whose_voice_was_interrupted_is_read_after_both_are_tried_again() {
+    let folder = store::Folder::new("sample-awaited");
+    let mut s = app();
+    add(&mut s, Role::Narrator);
+    crate::ui::book::read_book(&mut s);
+    let voices = s.shell.voices.clone();
+    books::tests::save(&mut s.queue, &folder);
+    let mut s = app();
+    (s.queue, s.shell.voices) = (books::tests::load(&folder), voices);
+    queue::pump(&mut s);
+    let why = tf("queue.voice_not_made", &[("role", &Role::Narrator.name())]);
+    assert_eq!((states(&s), asked(&s)), (vec![("Moby", Paused), ("Moby", Failed)], vec![]));
+    assert_eq!(s.queue.items[1].error, Some(why));
+    queue::retry(&mut s, 1);
+    queue::pump(&mut s);
+    answer(&mut s, MAKE, Ok(take()));
+    answer(&mut s, "voices.import", Ok(info("new", "narrator")));
+    queue::retry(&mut s, 2);
+    queue::pump(&mut s);
+    assert_eq!(sent(&s, "book.start")["voice_id"], "new");
 }
 
 #[test]

@@ -248,6 +248,7 @@
   "queue.retry": "Повторити",
   "queue.stop": "Зупинити",
   "queue.stopped": "Зупинено",
+  "queue.interrupted": "Перервано, коли застосунок закрили",
   "queue.part": "частина {k} з {total}",
   "queue.made_in": "створено за {time}",
   "queue.waits_for": "Очікування: {why}",

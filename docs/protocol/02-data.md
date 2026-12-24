@@ -247,6 +247,9 @@ the quick check, and only then delete the old directory.
                                              #  "role", a new voice for a role of that book: "about" holds the "role", the
                                              #  "gender" picked for it, "after_search" (its description comes from the search
                                              #  before it) and "audio_s".
+                                             #  In these five kinds the "status" "paused" without a checkpoint ("method" is not
+                                             #  "train.resume") is a job interrupted when the app closed. A "running" one, or a
+                                             #  "waiting" one with "starts" above 0, is read as that when the app starts.
                                              #  Two more kinds have the fields of "book"; an app that knows only "book" would
                                              #  treat them wrongly. "book_more" is every item made by book.add or book.reread,
                                              #  whatever its status; "numbers" are its chapters' numbers in the app's list.

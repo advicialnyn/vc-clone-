@@ -248,6 +248,7 @@
   "queue.retry": "Zkusit znovu",
   "queue.stop": "Zastavit",
   "queue.stopped": "Zastaveno",
+  "queue.interrupted": "Přerušeno zavřením aplikace",
   "queue.part": "část {k} z {total}",
   "queue.made_in": "vytvořeno za {time}",
   "queue.waits_for": "Čeká se: {why}",

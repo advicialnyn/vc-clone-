@@ -242,6 +242,7 @@
   "queue.retry": "もう一度試す",
   "queue.stop": "停止",
   "queue.stopped": "停止済み",
+  "queue.interrupted": "アプリが閉じられたため中断",
   "queue.part": "パート{k}/{total}",
   "queue.made_in": "生成時間 {time}",
   "queue.waits_for": "待機中：{why}",

@@ -242,6 +242,7 @@
   "queue.retry": "다시 시도",
   "queue.stop": "중지",
   "queue.stopped": "중지됨",
+  "queue.interrupted": "앱이 닫혀 중단됨",
   "queue.part": "파트 {k}/{total}",
   "queue.made_in": "생성 시간 {time}",
   "queue.waits_for": "대기 중: {why}",

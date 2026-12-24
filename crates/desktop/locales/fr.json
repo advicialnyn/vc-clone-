@@ -245,6 +245,7 @@
   "queue.retry": "Réessayer",
   "queue.stop": "Arrêter",
   "queue.stopped": "Arrêté",
+  "queue.interrupted": "Interrompu à la fermeture de l'application",
   "queue.part": "partie {k} sur {total}",
   "queue.made_in": "généré en {time}",
   "queue.waits_for": "En attente : {why}",

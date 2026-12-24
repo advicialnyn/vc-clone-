@@ -257,7 +257,7 @@ fn a_busy_engine_that_says_nothing_is_asked_again_after_a_while() {
 }
 
 #[test]
-fn takes_come_back_after_a_restart_and_one_cut_off_waits_again() {
+fn takes_come_back_after_a_restart_and_only_a_stopped_engine_makes_one_again() {
     let folder = store::Folder::new("design-back");
     let mut s = app();
     generate(&mut s);
@@ -268,7 +268,8 @@ fn takes_come_back_after_a_restart_and_one_cut_off_waits_again() {
     store::by_the_released_version(&folder, |_| ());
     let back = books::tests::load(&folder);
     let seen: Vec<_> = back.items.iter().map(|i| (i.kind, i.status, i.params.clone())).collect();
-    let was: Vec<_> = s.queue.items.iter().map(|i| (Kind::Design, Waiting, i.params.clone())).collect();
+    let was = s.queue.items.iter().zip([Paused, Waiting]);
+    let was: Vec<_> = was.map(|(i, status)| (Kind::Design, status, i.params.clone())).collect();
     assert_eq!(seen, was);
 
     hear(&mut s, EngineMsg::Exited { code: None, stderr_tail: String::new() });

@@ -82,7 +82,8 @@
   enseguida. Cuando una transcripción o una traducción está lista para revisar, se abre en Editar desde su fila de la
   pestaña Cola. El entrenamiento de una voz también puede esperar en la cola, una voz tras otra, y se pausa y se reanuda
   desde su fila. En la cola también esperan las voces nuevas de Diseñar, la búsqueda de quién habla en un libro, las
-  voces nuevas para sus papeles y los capítulos que se vuelven a leer.
+  voces nuevas para sus papeles y los capítulos que se vuelven a leer. Un trabajo interrumpido al cerrarse la
+  aplicación no vuelve a empezar solo: espera en la cola hasta que pulses **Reintentar**.
 * **Las voces de Diseñar ya no suenan apagadas:** en 39 de los idiomas que lee dots.tts, una voz diseñada tomaba el
   sonido apagado, «como en un tubo», de la grabación del hablante nativo de la que aprende la pronunciación. 48 de esas
   grabaciones se han sustituido por otras claras.

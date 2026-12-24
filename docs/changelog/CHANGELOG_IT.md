@@ -82,7 +82,8 @@
   file successivo. Quando una trascrizione o una traduzione è pronta da rivedere, si apre in Modifica dalla sua riga
   nella scheda Coda. Anche l'addestramento di una voce può aspettare nella coda, una voce dopo l'altra, e si mette in
   pausa e si riprende dalla sua riga. Nella coda aspettano anche le nuove voci di Design, la ricerca di chi parla in un
-  libro, le nuove voci per i suoi ruoli e i capitoli da rileggere.
+  libro, le nuove voci per i suoi ruoli e i capitoli da rileggere. Un lavoro interrotto dalla chiusura dell'app non
+  riparte da solo: aspetta nella coda finché non premi **Riprova**.
 * **Le voci di Design non suonano più ovattate:** in 39 delle lingue lette da dots.tts, una voce progettata prendeva il
   suono ovattato, «come in un tubo», della registrazione del madrelingua da cui impara la pronuncia. 48 di queste
   registrazioni sono state sostituite con registrazioni nitide.

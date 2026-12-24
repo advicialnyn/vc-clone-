@@ -192,9 +192,15 @@ pub fn moved(items: &mut [Item], from: &FullPath, to: &FullPath) {
 fn wait_again(file: File, engine_stopped: &str) -> File {
     let mut queue = QueueState::default();
     queue.load(file);
-    let running: Vec<u64> = queue.items.iter().filter(|i| i.status == Status::Running).map(|i| i.id).collect();
-    for id in running {
-        queue.cut_off(id, engine_stopped.to_owned());
+    let begun =
+        |i: &&Item| i.status == Status::Running || i.job.is_some() && i.status == Status::Waiting && i.starts > 0;
+    let begun: Vec<(u64, bool)> = queue.items.iter().filter(begun).map(|i| (i.id, i.job.is_some())).collect();
+    for (id, job) in begun {
+        if job {
+            queue.app_closed(id);
+        } else {
+            queue.cut_off(id, engine_stopped.to_owned());
+        }
     }
     queue.file()
 }
