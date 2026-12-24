@@ -223,6 +223,14 @@ fn set_on(s: &mut AppState, id: &str, on: bool) {
     }
 }
 
+fn set_trained_voices(s: &mut AppState, id: &str, on: bool) {
+    let Some(req) = ask(s, protocol::receivers_set_trained_voices(id, on)) else { return };
+    s.receivers.change_req = Some(req);
+    if let Some(r) = s.receivers.list.receivers.iter_mut().find(|r| r.id == id) {
+        r.trained_voices = on;
+    }
+}
+
 fn set_card_on(s: &mut AppState, address: &str, on: bool) {
     match s.receivers.list.receivers.iter().find(|r| r.address == address).map(|r| r.id.clone()) {
         Some(id) => set_on(s, &id, on),
@@ -526,7 +534,8 @@ fn computer_row(s: &AppState, p: Palette, r: &Receiver) -> El {
             row().w_full().gap(8.0).center_y().child(name.min_w(0.0).shrink().truncate()).child(badge(p, &said, tone)),
         )
         .children((!facts.is_empty()).then(|| line(facts)))
-        .children(what.map(line));
+        .children(what.map(line))
+        .child(trained_voices(s, p, r));
     let mut actions = row().key(format!("receiver-actions-{id}")).gap(8.0).center_y().instant_changes();
     if s.receivers.confirm_remove.as_ref() == Some(id) {
         let gone = id.clone();
@@ -566,6 +575,17 @@ fn computer_row(s: &AppState, p: Palette, r: &Receiver) -> El {
     framed(p, format!("receiver-{id}")).child(info).child(actions)
 }
 
+fn trained_voices(s: &AppState, p: Palette, r: &Receiver) -> El {
+    let (id, on) = (r.id.clone(), r.trained_voices);
+    let label = t("receivers.trained_voices");
+    kit::checkbox_if(&p, on, ready(s) && licensed(s), &label, move |s| set_trained_voices(s, &id, !on))
+        .key(format!("receiver-trained-{}", r.id))
+        .gap(8.0)
+        .mt(6.0)
+        .items_center()
+        .help(tf("receivers.trained_voices_help", &[("part", &t("components.training.name"))]))
+}
+
 fn card_row(s: &AppState, p: Palette, card: &OtherCard) -> El {
     let used = s.receivers.list.receivers.iter().find(|r| r.address == card.address);
     let on = used.is_some_and(|r| r.on);
@@ -598,6 +618,7 @@ fn demo(s: &mut AppState) {
         address: format!("mimvox://{id}:7862"),
         name: name.into(),
         on: true,
+        trained_voices: true,
         connected: true,
         device: Some(device.into()),
         models: vec![ReceiverModel { id: "omnivoice".into(), status: "ready".into() }],
@@ -910,6 +931,17 @@ mod tests {
         assert_eq!(s.shell.toasts.len(), 1);
         on_engine(&mut s, &EngineMsg::Response { id: 2, result: Ok(before) });
         assert!(s.receivers.list.receivers[0].on);
+    }
+
+    #[test]
+    fn trained_voices_go_to_a_computer_until_it_is_turned_off() {
+        let mut s = running();
+        let other = json!({ "id": "a", "address": "mimvox://192.168.1.31:7862", "on": true });
+        s.receivers.list = serde_json::from_value(json!({ "receivers": [other] })).unwrap();
+        assert!(s.receivers.list.receivers[0].trained_voices);
+        set_trained_voices(&mut s, "a", false);
+        assert!(!s.receivers.list.receivers[0].trained_voices);
+        assert_eq!(s.shell.asked, Some(vec![("receivers.set".into(), json!({ "id": "a", "trained_voices": false }))]));
     }
 
     #[test]

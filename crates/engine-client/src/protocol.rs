@@ -12,6 +12,10 @@ use serde_json::{Value, json};
 mod de {
     use super::*;
 
+    pub fn yes() -> bool {
+        true
+    }
+
     pub fn f32_or_zero<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
         Ok(Option::<f32>::deserialize(d)?.unwrap_or(0.0))
     }
@@ -1969,6 +1973,9 @@ pub struct Receiver {
     pub name: String,
     #[serde(default)]
     pub on: bool,
+    /// Whether the model of a trained voice may go there.
+    #[serde(default = "de::yes")]
+    pub trained_voices: bool,
     #[serde(default)]
     pub connected: bool,
     /// Why it is not connected: `unreachable`, `closed`, `firewall`, `silent`, `not_allowed`, `lost`, `refused`,
@@ -2027,6 +2034,10 @@ pub fn receivers_add(address: &str) -> Request {
 
 pub fn receivers_set(id: &str, on: bool) -> Request {
     ("receivers.set", json!({ "id": id, "on": on }))
+}
+
+pub fn receivers_set_trained_voices(id: &str, on: bool) -> Request {
+    ("receivers.set", json!({ "id": id, "trained_voices": on }))
 }
 
 pub fn receivers_remove(id: &str) -> Request {
