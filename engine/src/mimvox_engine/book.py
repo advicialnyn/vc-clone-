@@ -634,13 +634,13 @@ def _count_on(chapters: list[dict[str, Any]], last: int) -> None:
 
 
 def _keep_listed(chapters: list[dict[str, Any]]) -> None:
-    """``listed``: the number that 0.13.3 gave a chapter, for its order in ``_order``."""
+    """``listed``: the number a chapter was added with, for its order in ``_order``."""
     for i, c in enumerate(chapters):
         c.setdefault("listed", c.get("number") or i + 1)
 
 
 def _order(chapters: list[dict[str, Any]]) -> list[int]:
-    """The chapters' indexes as the M4B plays them; while a place is not known, by number and title as in 0.13.3."""
+    """The chapters' indexes as the M4B plays them; while a place is not known, by ``listed`` and title."""
     if any(c.get("number") is None for c in chapters):
         listed = [c.get("listed") or c.get("number") or i + 1 for i, c in enumerate(chapters)]
         return sorted(range(len(chapters)), key=lambda i: (listed[i], safe_name(str(chapters[i].get("title")), 60), i))
@@ -665,7 +665,7 @@ def _fill_places(book: dict[str, Any], source: _Source) -> bool:
 
 def _place_by_list(book: dict[str, Any], source: _Source) -> None:
     """Gives the chapters their places in the list of now. One gone from it stays behind the chapter it followed and as
-    many of the list as stood unread between them; when unread ones left the list too, its place is not known."""
+    many of the list as stood unread between them; when the list has more or fewer unread ones, it is not known."""
     chapters, before = book["chapters"], book.pop("unread", None)
     _keep_listed(chapters)
     if not source.numbers:

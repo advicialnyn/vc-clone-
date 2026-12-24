@@ -122,12 +122,17 @@ only shows it.
   the chapter has already, if any: else the source is not surely the one the book was read from.
 - In `book.add`, `numbers` tells the places in the source as it is now: a chapter that was split has that of its first
   part, joined ones share that of the whole, and one with `null` is gone and stays behind the chapter it followed and as
-  many of the source's chapters as stood unread between them. When `total` shows that unread chapters are gone too, or
-  a place is still not known, the M4B goes by the number each chapter was added with and then by title, as in 0.13.3,
-  until a call has a place for every chapter.
-- `book.json` keeps for this each chapter's `listed`, the number 0.13.3 would have given it, and `unread`, how many
-  chapters of the source the book lacks. A book without them is read as before, and earlier versions ignore them.
-  The speakers of the new chapters' lines are found first when the book is read with several voices.
+  many of the source's chapters as stood unread between them. That holds only while the source has as many unread
+  chapters (`total` less those with a place in `numbers`) as after the last call. When it has more or fewer (others were
+  split, joined or removed too), when `total` is left out, or when a chapter with `null` never had a place, the M4B goes
+  by the number each chapter was added with, then by title, until a call has a place for every chapter. The speakers of
+  the new chapters' lines are found first when the book is read with several voices.
+- That number is 1, 2, 3 for the chapters of `book.start`, and for those of `book.add` their `number` or, without one,
+  their position in the book; for a book read in the app this is the order of 0.13.3. But 0.13.3 numbered the files of
+  chapters added without `number` from 1 again and joined the M4B by file name. So a book that got chapters that way
+  (from its MCP server or the API) can have another order once its M4B is made again, also where the old one was right.
+- `book.json` keeps that number as `listed` in each chapter, and `unread`, how many chapters of the source the book
+  lacks. A book without them is read as well, and earlier versions ignore them.
 - The settings `book.resume`, `book.reread`, `book.add` and `book.settings` take replace the book's for the chapters
   read from then on.
 - `book.unsure` `{"text","language","title"?}`, one chapter -> `places`: the numbers and short forms Normox is not sure

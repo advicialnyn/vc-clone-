@@ -1469,10 +1469,10 @@ after closing the app.
    then. A chapter's file has the chapter's number in the whole file, also when others are not ticked: a book of
    chapters 3 and 5 has the files `03 - …` and `05 - …`. When more chapters are read later, the M4B has them in the
    order of the list. If you split a chapter that is read or join it with another, it plays where its text is in the
-   list; if you remove it, it stays behind the chapter it followed. The order can still be wrong after you remove
-   chapters that are not read yet along with read ones, when you remove a read chapter from a book started with an
-   earlier version, or when two chapters have the same text; no file is replaced then either. Files keep their names, so
-   after such a change their numbers can differ from the list. If a chapter of a book made with an earlier version plays
+   list; if you remove it, it stays behind the chapter it followed. The order can still be wrong when you remove a read
+   chapter and also split, join or remove others, when you remove a read chapter from a book started with an earlier
+   version, or when two chapters have the same text; no file is replaced then either. Files keep their names, so after
+   such a change their numbers can differ from the list. If a chapter of a book made with an earlier version plays
    another chapter's text, press ↻ beside it.
 
 If the app closes while a book is being read, the book is shown again the next time, marked *Interrupted*: press
