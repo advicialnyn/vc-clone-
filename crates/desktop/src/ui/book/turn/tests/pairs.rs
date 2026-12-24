@@ -79,10 +79,18 @@ fn book_for(jobs: (Press, Press)) -> AppState {
     s
 }
 
+/// An app that knows only the kind `book` expects one item for each book.
+fn one_item_reads_the_book(s: &AppState) {
+    let saved = json!(s.queue.file());
+    let read = saved["items"].as_array().unwrap().iter().filter(|i| i["kind"] == "book" && i["book"] == BOOK).count();
+    assert!(read < 2, "{:?}", of(s));
+}
+
 /// Plays the engine until it is asked for nothing more; the first book, search or sample ends as `first` says.
 fn engine(s: &mut AppState, answered: &mut usize, first: &mut Option<End>) {
     while let Some((method, params)) = s.shell.asked.as_ref().unwrap().get(*answered).cloned() {
         *answered += 1;
+        one_item_reads_the_book(s);
         let answer = |s: &mut AppState, result| {
             on_engine(s, &EngineMsg::Response { id: *answered as u64, result });
             queue::pump(s);

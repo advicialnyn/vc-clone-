@@ -247,12 +247,12 @@ the quick check, and only then delete the old directory.
                                              #  "role", a new voice for a role of that book: "about" holds the "role", the
                                              #  "gender" picked for it, "after_search" (its description comes from the search
                                              #  before it) and "audio_s".
-                                             #  Two more kinds are books with the fields of "book", which an app that knows
-                                             #  only "book" would treat wrongly. "book_voices" waits for voices still to be made:
-                                             #  "awaits" is {<role>: {"item", "voice"}}, the item that makes the voice and the
-                                             #  voice once it is made. "book_more" is a book.reread or book.add beside the item
-                                             #  that reads the book. Both become "book" when the engine takes them. "numbers" of a
-                                             #  book.reread or book.add are its chapters' numbers in the app's list.
+                                             #  Two more kinds have the fields of "book"; an app that knows only "book" would
+                                             #  treat them wrongly. "book_more" is every item made by book.add or book.reread,
+                                             #  whatever its status; "numbers" are its chapters' numbers in the app's list.
+                                             #  "book_voices" is a book that waits for voices still to be made: "awaits" is
+                                             #  {<role>: {"item", "voice"}}, the item that makes the voice and the voice once it
+                                             #  is made. It becomes "book" when the engine takes it.
                                              #  An item of another "kind" (a missing one means "speak"), or one
                                              #  that does not parse, is not shown or run and is written back as it was, after
                                              #  the others. "next_id" stays above the ids of all items

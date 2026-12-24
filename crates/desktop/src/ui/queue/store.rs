@@ -297,8 +297,7 @@ impl Folder {
     }
 }
 
-/// The app without this branch has the file for a while: it reads and writes as this one does, but knows only its own
-/// kinds. Gives the queue as it was there.
+/// An app that knows only texts and books has the file for a while. Gives the queue as it was there.
 #[cfg(test)]
 pub(in crate::ui) fn by_the_released_version(folder: &Folder, change: impl Fn(&mut QueueState)) -> QueueState {
     #[derive(Deserialize)]

@@ -289,14 +289,16 @@ engine reads the book again. A `book.add` that waits behind a re-read is held by
 several items of one book are open, an event of the book belongs to the one that runs. `numbers` keeps the numbers the
 chapter list gave to the chapters to read again, or to the new ones.
 
-A `book.reread` or `book.add` is saved with the `kind` `book_more` until the engine has taken it, whatever other items
-its book has, and with `book` from then on. So an app that knows only `book`, and expects one item for each book, sees
-the one that reads it, and writes the others back unchanged.
+An item made by `book.add` or `book.reread` is saved with the `kind` `book_more` for its whole life, whatever its status
+and whatever other items its book has. Only the item that reads the book, made by `book.start` or `book.resume`, has the
+kind `book`. So an app that knows only `book`, and expects one item for each book, never sees two, and writes the others
+back unchanged.
 
 A book added while a role's voice is still to be made keeps the id of the item that makes it (`awaits`), and gets the
 voice when that item is done. At its turn the book takes the voice that the user picked for the role since
-(`Cast::picked`), or else that one; with neither it fails. Such a book is saved with a `kind` of its own, `book_voices`:
-an app that does not know it writes the item back unchanged, where it would read a `book` in the wrong voices.
+(`Cast::picked`), or else that one; with neither it fails. Until the engine takes it, such a book is saved with a `kind`
+of its own, `book_voices`: an app that does not know it writes the item back unchanged, where it would read a `book` in
+the wrong voices.
 
 Every other long job is an item of one shape (`queue/jobs.rs`): its engine method and params, the file it is made from,
 what its screen notes on it (`about`), and its result. A kind of such jobs gives the queue a `Maker`: its methods, how to

@@ -86,7 +86,7 @@ pub struct NewBook {
 enum BookKind {
     #[serde(rename = "book")]
     Book,
-    /// A kind of its own: version 0.13 would read the book in the wrong voices.
+    /// A kind of its own: an app that knows only `book` would read it in the wrong voices.
     #[serde(rename = "book_voices")]
     AwaitsVoices,
     /// A kind of its own too: an app that knows one item for each book gives this one the events of the other.
@@ -95,13 +95,11 @@ enum BookKind {
 }
 
 impl BookKind {
-    fn of(item: &Item, book: &Book) -> BookKind {
-        if !book.awaits.is_empty() {
-            BookKind::AwaitsVoices
-        } else if item.asks_for_more() {
-            BookKind::More
-        } else {
-            BookKind::Book
+    fn of(book: &Book) -> BookKind {
+        match book.step {
+            Step::Add | Step::Reread => BookKind::More,
+            Step::Start | Step::Resume if book.awaits.is_empty() => BookKind::Book,
+            Step::Start | Step::Resume => BookKind::AwaitsVoices,
         }
     }
 }
@@ -157,7 +155,7 @@ impl Line {
         let (book, i) = (item.book.clone()?, item.clone());
         Some(Line {
             id: i.id,
-            kind: BookKind::of(item, &book),
+            kind: BookKind::of(&book),
             status: i.status,
             added: i.added,
             after: Some(after.unwrap_or(0)),
@@ -296,11 +294,6 @@ impl Item {
         self.book.as_ref().is_some_and(|b| b.step == step && !b.begun)
     }
 
-    /// The engine has not taken its request to read chapters again or new ones.
-    fn asks_for_more(&self) -> bool {
-        self.unbegun(Step::Add) || self.unbegun(Step::Reread)
-    }
-
     /// It ended before its chapters were read, and only Try again or a new request for them brings them back.
     fn left_unread(&self, new: &NewBook) -> bool {
         let asked_anew = match new.step {
@@ -308,7 +301,8 @@ impl Item {
             Step::Reread => self.unbegun(Step::Reread) && self.params["chapters"] == new.params["chapters"],
             Step::Start | Step::Resume => false,
         };
-        self.asks_for_more() && matches!(self.status, Status::Failed | Status::Stopped) && !asked_anew
+        let more = self.unbegun(Step::Add) || self.unbegun(Step::Reread);
+        more && matches!(self.status, Status::Failed | Status::Stopped) && !asked_anew
     }
 
     fn is_book(&self, id: Option<&str>, source: Option<&Path>) -> bool {
@@ -889,64 +883,87 @@ pub(in crate::ui) mod tests {
         assert_eq!(q.first_waiting(), Some(6), "and runs next");
     }
 
-    /// Two rows of the book `b-1`: the one that reads it, and one that reads more of it.
-    fn two_rows(first: (Step, bool, Status), second: (Step, Status)) -> QueueState {
+    /// Two rows of the book `b-1`: item 1 reads it, item 2 reads more of it.
+    fn two_rows(first: (Step, bool, Status), second: (Step, bool, Status)) -> QueueState {
         let mut q = QueueState::default();
         let row = |step| NewBook { step, id: Some("b-1".into()), ..book("B") };
-        let a = q.put_book(row(first.0), 1.0);
-        let b = q.put_book(NewBook { params: json!({ "chapters": [5] }), ..row(second.0) }, 2.0);
-        q.change_book(a, |b| b.begun = first.1);
-        q.change(a, |i| i.status = first.2);
-        q.change(b, |i| i.status = second.1);
+        q.put_book(row(first.0), 1.0);
+        q.put_book(NewBook { params: json!({ "chapters": [5] }), numbers: vec![6], ..row(second.0) }, 2.0);
+        for (id, (_, begun, status)) in [(1, first), (2, second)] {
+            q.change_book(id, |b| b.begun = begun);
+            q.change(id, |i| i.status = status);
+        }
         q
+    }
+
+    /// The kinds in the file, by the items' ids.
+    fn kinds(saved: &Value) -> Vec<(u64, &str)> {
+        let items = saved["items"].as_array().unwrap().iter();
+        let mut kinds: Vec<_> = items.map(|i| (i["id"].as_u64().unwrap(), i["kind"].as_str().unwrap())).collect();
+        kinds.sort_unstable();
+        kinds
     }
 
     #[test]
     fn of_two_rows_of_a_book_the_released_version_sees_the_one_that_reads_it() {
         use Status::*;
-        let readers = [
-            (Step::Resume, false, Waiting),
-            (Step::Resume, false, Running),
-            (Step::Start, true, Running),
-            (Step::Start, true, Paused),
-            (Step::Reread, true, Running),
-            (Step::Reread, true, Paused),
-            (Step::Add, true, Paused),
-        ];
-        for first in readers {
-            for step in [Step::Reread, Step::Add] {
-                for status in [Waiting, Paused, Stopped, Failed] {
-                    let case = format!("{first:?} {step:?} {status:?}");
-                    let folder = store::Folder::new("book-two");
-                    let mut q = two_rows(first, (step, status));
-                    assert_eq!(q.items.len(), 2, "{case}");
-                    let saved = save(&mut q, &folder);
-                    let kinds = |i: usize| saved["items"][i]["kind"].as_str().unwrap();
-                    assert_eq!((kinds(0), kinds(1)), ("book", "book_more"), "{case}");
-                    let there = by_the_released_version(&folder, |q| q.items[0].status = Done);
-                    assert_eq!((there.items.len(), there.items[0].id, there.kept.len()), (1, 1, 1), "{case}");
-                    let back = load(&folder);
-                    assert_eq!((back.items[0].status, back.items.len()), (Done, 2), "{case}");
-                    let more = &back.items[1];
-                    assert_eq!((more.id, more.status, &more.params), (2, status, &q.items[1].params), "{case}");
-                    assert!(back.chapters(more).is_some(), "{case}");
+        let folder = store::Folder::new("book-two");
+        for (step, begun) in [(Step::Start, true), (Step::Resume, false), (Step::Resume, true)] {
+            for reads in [Waiting, Running, Paused, Stopped, Failed, Done] {
+                for more in [Step::Reread, Step::Add] {
+                    for (taken, status) in [false, true]
+                        .into_iter()
+                        .flat_map(|taken| [Waiting, Running, Paused, Stopped, Failed, Done].map(|to| (taken, to)))
+                        .filter(|(_, status)| (reads, *status) != (Running, Running))
+                    {
+                        for behind in [false, true] {
+                            let case = format!("{step:?} {begun} {reads:?}, {more:?} {taken} {status:?}, {behind}");
+                            let mut q = two_rows((step, begun, reads), (more, taken, status));
+                            if behind {
+                                q.items.swap(0, 1);
+                            }
+                            assert_eq!(kinds(&save(&mut q, &folder)), [(1, "book"), (2, "book_more")], "{case}");
+                            let there = by_the_released_version(&folder, |_| ());
+                            assert_eq!((there.items.len(), there.items[0].id, there.kept.len()), (1, 1, 1), "{case}");
+                            let back = load(&folder);
+                            assert_eq!((back.items.len(), back.get(1).is_some()), (2, true), "{case}");
+                            assert_eq!(back.get(2).unwrap().params, q.get(2).unwrap().params, "{case}");
+                        }
+                    }
                 }
             }
         }
     }
 
     #[test]
-    fn a_row_that_reads_more_is_the_books_own_once_the_engine_took_it() {
+    fn a_row_that_reads_more_keeps_its_kind_for_its_whole_life() {
         let folder = store::Folder::new("book-took");
-        let mut q = two_rows((Step::Start, true, Status::Paused), (Step::Reread, Status::Waiting));
-        q.put_book(NewBook { step: Step::Add, id: Some("b-1".into()), ..book("B") }, 3.0);
-        let kinds = |q: &mut QueueState| -> Vec<String> {
-            let saved = save(q, &folder);
-            saved["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap().to_owned()).collect()
-        };
-        assert_eq!(kinds(&mut q).iter().filter(|k| *k == "book").count(), 0, "{:?}", q.items);
+        let mut q = two_rows((Step::Resume, false, Status::Waiting), (Step::Reread, false, Status::Waiting));
+        q.make_next(2);
+        let more = [(1, "book"), (2, "book_more")];
+        assert_eq!(kinds(&save(&mut q, &folder)), more);
         q.started(2);
         q.book_begun(2, "b-1");
-        assert_eq!(kinds(&mut q), ["book_more", "book"]);
+        assert_eq!(kinds(&save(&mut q, &folder)), more, "the engine took it");
+        q.book_paused(2, false);
+        assert_eq!(kinds(&save(&mut q, &folder)), more);
+        q.go_on(2);
+        q.started(2);
+        q.book_done(2, 60.0, 20.0);
+        assert_eq!(kinds(&save(&mut q, &folder)), more);
+    }
+
+    #[test]
+    fn a_row_that_reads_more_saved_as_a_book_is_read_and_gets_its_kind() {
+        let folder = store::Folder::new("book-earlier");
+        let mut q = two_rows((Step::Start, true, Status::Done), (Step::Reread, true, Status::Paused));
+        let new = save(&mut q, &folder);
+        folder.write(&new.to_string().replace("book_more", "book"));
+        let mut back = load(&folder);
+        let item = back.get(2).unwrap();
+        let book = item.book.as_ref().unwrap();
+        assert_eq!((item.status, book.step, book.begun, &book.numbers), (Status::Paused, Step::Reread, true, &vec![6]));
+        back.set_paused(true);
+        assert_eq!(save(&mut back, &folder)["items"], new["items"]);
     }
 }
