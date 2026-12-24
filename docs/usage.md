@@ -593,9 +593,11 @@ from the Mac App Store does not have other computers or a second card.
    Mimvox**, and it offers only the voice models to install, those that Commercial mode can use. Take the one you use
    here. When Mimvox is already set up there, turn on **Use this computer to help another Mimvox** in **Settings** >
    **General** instead. With OmniVoice alone it cannot help; it then says which voice models to install.
-2. Mimvox there now shows an address, one line that starts with `mimvox://`. **Copy** copies it. Take the whole line: its
-   end is a code, and nobody gets in without it. To type it by hand, the code alone is enough while both computers are
-   on the internet.
+2. Mimvox there now shows what to enter here, in one of two ways. **Copy** copies it, and nobody gets in without it.
+   - **Direct:** one line that starts with `mimvox://`. The two connect straight through it: in the same network, over
+     a VPN, or through a port opened in the router. A firewall can block it. Take the whole line: its end is the code.
+   - **P2P:** the code alone, for a computer anywhere on the internet, in most cases with no port to open. See
+     **A computer elsewhere** below.
 3. On this computer, switch to **Commercial**, open **Settings** > **Other computers**, paste the line or type the code,
    and press **Add**. The computer appears in the list and says **Connected**.
 4. Start a book, a dub or a text as always. The list says which computer is working and how much speech it made.
@@ -612,7 +614,7 @@ keeps that computer awake. **Use as a normal Mimvox** ends the helping.
   piece it was making is made again on this computer, so nothing is missing. When it is back, Mimvox connects to it by
   itself.
 - **One computer at a time.** The other computer helps one Mimvox. A second one is told that it is in use.
-- **New code** on the other computer cuts off everyone who has the old one. Paste the new line here afterwards.
+- **New code** on the other computer cuts off everyone who has the old one. Enter the new line or code here afterwards.
 - **What is sent.** The texts to speak, the voice's clip and what is said in it go to the other computer over an
   encrypted connection, and the speech comes back. None of it passes through a server of ours; what our server does is
   under **A computer elsewhere**. The other computer deletes the clips when the connection ends, or after a crash when

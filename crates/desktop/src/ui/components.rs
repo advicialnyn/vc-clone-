@@ -89,6 +89,11 @@ pub mod icons {
     );
     stroke_icon!(UNDERLINE, "underline", r#"<path d="M4.8 2.8V7A3.2 3.2 0 0 0 11.2 7V2.8M3.8 13H12.2"/>"#);
     stroke_icon!(CHECK, "check", r#"<path d="M3.4 8.4L6.6 11.6L12.6 4.6"/>"#);
+    stroke_icon!(
+        COPY,
+        "copy",
+        r#"<rect x="5.6" y="5.6" width="7.8" height="7.8" rx="1.6"/><path d="M10.4 3.6V3.4A1.2 1.2 0 0 0 9.2 2.6H3.8A1.2 1.2 0 0 0 2.6 3.8V9.2A1.2 1.2 0 0 0 3.6 10.4"/>"#
+    );
     stroke_icon!(CLOSE, "close", r#"<path d="M4 4L12 12M12 4L4 12"/>"#);
     stroke_icon!(REFRESH, "refresh", r#"<path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.2M13.2 2.4V5.6H10"/>"#);
     stroke_icon!(CHEVRON_DOWN, "chevron-down", r#"<path d="M4.2 6.3L8 10L11.8 6.3"/>"#);
@@ -1021,7 +1026,7 @@ pub fn segmented_fill(
     segmented_fill_sized(p, key, options, helps, selected, enabled, 28.0, on_pick)
 }
 
-/// [`segmented_fill`] with options `h` points high.
+/// [`segmented_fill`] with options `h` points high; from 36 they are square tabs with a bigger name.
 #[allow(clippy::too_many_arguments)]
 pub fn segmented_fill_sized(
     p: Palette,
@@ -1033,13 +1038,15 @@ pub fn segmented_fill_sized(
     h: f32,
     on_pick: impl Fn(&mut AppState, usize) + Clone + 'static,
 ) -> El {
+    let tabs = h >= 36.0;
+    let round = if tabs { radius::CONTROL - 3.0 } else { h / 2.0 };
     let mut strip = row()
         .key(key.to_owned())
         .w_full()
         .center_y()
         .padding(3.0)
         .gap(2.0)
-        .radius(h / 2.0 + 3.0)
+        .radius(round + 3.0)
         .fill(p.well)
         .border_gradient(1.0, Color::BLACK.alpha(0.35), p.well_rim);
     for (i, name) in options.iter().enumerate() {
@@ -1055,13 +1062,13 @@ pub fn segmented_fill_sized(
             .px(8.0)
             .py(4.0)
             .center()
-            .radius(h / 2.0)
+            .radius(round)
             .fill(if on { p.accent.alpha(0.22) } else { Color::TRANSPARENT })
             .border(1.0, if on { p.accent.alpha(0.5) } else { Color::TRANSPARENT })
             .motion(motion::UI)
             .child(
                 text(*name)
-                    .font(ty::LABEL)
+                    .font(if tabs { ty::TITLE } else { ty::LABEL })
                     .color(if on { p.text } else { p.text_dim })
                     .align(Align::Center)
                     .wrap()

@@ -1402,8 +1402,8 @@ fn header(s: &AppState, p: Palette, insets: ChromeInsets, fit: HeaderFit) -> El 
         .children(fit.word.then(|| text("Mimvox").font(ty::TITLE).color(p.text)))
         .child(super::update::version_button(s, p));
     let engine = (!super::onboarding::folder_missing(s)).then(|| engine_part(s, p, fit));
-    // Settings, where the language is, cannot be opened from the screens without tabs.
-    let language = (!has_tabs(s)).then(|| language_part(s, p, language_code()));
+    // Settings, where the language is, cannot be opened from the start screen.
+    let language = (s.screen == Screen::Onboarding).then(|| language_part(s, p, language_code()));
     let voice = has_tabs(s).then(|| voice_part(s, p, fit.voice_w));
     let pill = pill_of(p, "right-pill", [language, engine, voice].into_iter().flatten().collect());
     let (switch_l, switch_r) = match licence::switch(s, p, fit.named) {
