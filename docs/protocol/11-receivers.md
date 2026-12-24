@@ -153,6 +153,7 @@ message is at most 1 MiB; more ends the connection.
 | `run` | `id`, `op`, `params`, `files`: `[{"role","name","sha256","size"}]` |
 | `file` | `sha256`, `size`; its bytes follow |
 | `cancel` | `id` |
+| `got` | `id`: it has the answer to that block; until then a receiver that takes blocks ahead keeps it |
 | `bye` | it ends the connection itself, so nothing is kept for it |
 | `ping` | |
 
@@ -172,7 +173,8 @@ message is at most 1 MiB; more ends the connection.
   there is one block at a time and a second `run` gets `busy`. When the block a file was asked for with is cancelled,
   `need` asks for it again with another one.
 - **A break.** What a host with a `session` has left at a receiver, blocks, clips and trained voices, waits for it for
-  2 minutes: the receiver goes on with the blocks, and the host sends the same `run` again and gets only what it lacks. It
+  2 minutes: the receiver goes on with the blocks, and the host sends the same `run` again and gets only what it lacks,
+  also an answer that was on its way when the connection broke. So no block is made twice, nor one that ended the engine. It
   waits for no other host: one that comes meanwhile gets the place. After a `bye` nothing is kept.
 - Another `protocol` number is refused with `error`, `code: "protocol"` and both app versions.
 - The `message` of `busy` is the name of the first host, that of `protocol` the receiver's version of Mimvox.
@@ -264,7 +266,8 @@ the engine.
 - `cancel` is answered at once with `code: "cancelled"`, without waiting for the receiver. The next block waits in the link
   until the receiver has given its slot back, or goes there at once when the receiver takes blocks ahead.
 - A block whose connection breaks fails with `code: "lost"`, at once or, when the receiver takes blocks ahead, unless the
-  connection is back within 2 minutes; so does one asked for without a connection. The link never has a block made twice;
+  connection is back within 2 minutes, which is never waited for with a second card, whose connection ends only with its
+  engine; so does one asked for without a connection. The link never has a block made twice;
   the engine decides.
 
 ## Lanes

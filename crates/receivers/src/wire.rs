@@ -42,6 +42,10 @@ pub enum Message {
     Cancel {
         id: u64,
     },
+    /// The host has the answer to a block handed over ahead; until then the receiver keeps it.
+    Got {
+        id: u64,
+    },
     /// The host ends the connection itself and does not come back for anything.
     Bye,
     Ping,

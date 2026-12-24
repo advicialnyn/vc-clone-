@@ -249,6 +249,8 @@ struct Link {
     asks: Vec<Ask>,
     /// Cancelled while there was no connection; the receiver does not know yet.
     given_up: Vec<u64>,
+    /// The engine of another card ends its connection only when it dies, perhaps of the block at work.
+    keeps: bool,
     /// Without a connection by then, the receiver has dropped its blocks.
     kept_until: Option<Instant>,
 }
@@ -261,7 +263,8 @@ async fn serve(mut way: Way, data_dir: FullPath, orders: UnboundedReceiver<Value
     let results = Folder { path: data_dir, private: false, max_file: MAX_RESULT };
     let session = Code::random().grouped();
     let (jobs, asks, given_up) = (Vec::new(), Vec::new(), Vec::new());
-    let mut link = Link { orders, out, files: Files::default(), shown: None, jobs, asks, given_up, kept_until: None };
+    let (files, keeps) = (Files::default(), matches!(way, Way::Computer { .. }));
+    let mut link = Link { orders, out, files, shown: None, jobs, asks, given_up, keeps, kept_until: None };
     let mut wait = FIRST_WAIT;
     let mut met_until: Option<Instant> = None;
     loop {
@@ -494,7 +497,7 @@ impl Link {
                 Some(_) = sending.join_next() => break why("lost"),
             }
         };
-        if hello.ahead > 0 && !(self.jobs.is_empty() && self.asks.is_empty()) {
+        if self.keeps && hello.ahead > 0 && !(self.jobs.is_empty() && self.asks.is_empty()) {
             self.kept_until = Some(Instant::now() + crate::KEEP);
         } else {
             self.all_lost().await;
@@ -610,6 +613,12 @@ impl Talk {
         }
     }
 
+    fn got(&self, id: u64) {
+        if self.ahead > 0 {
+            let _ = self.messages.send(Outgoing::Message(Message::Got { id }));
+        }
+    }
+
     /// False when that block is not made any more.
     fn cancel(&mut self, link: &mut Link, id: u64) -> bool {
         if let Some(at) = link.asks.iter().position(|a| a.id == id) {
@@ -657,15 +666,16 @@ impl Talk {
                 let named = |sha: &String| files.iter().any(|f| f.role == "out" && f.sha256 == *sha);
                 let at = self.results.iter().position(|(sha, _)| named(sha));
                 let file = at.map(|at| self.results.remove(at).1);
-                let Some(at) = link.jobs.iter().position(|j| j.id == id) else { return Ok(()) };
-                let job = link.jobs.remove(at);
-                if !job.cancelled {
+                let job = link.jobs.iter().position(|j| j.id == id).map(|at| link.jobs.remove(at));
+                if let Some(job) = job.filter(|j| !j.cancelled) {
                     job.finish(link, result, file).await?;
                 }
+                self.got(id);
             }
             Incoming::Message(Message::Error { id: Some(id), code, message, reason }) => {
                 let ask = link.asks.iter().position(|a| a.id == id).map(|at| link.asks.remove(at)).is_some();
                 let job = link.jobs.iter().position(|j| j.id == id).map(|at| link.jobs.remove(at));
+                self.got(id);
                 if ask || job.is_some_and(|j| !j.cancelled) {
                     // "lost" is the link's own word for a connection that is gone.
                     let code = if code == "lost" { "internal".into() } else { clean(&code, MAX_NAME) };

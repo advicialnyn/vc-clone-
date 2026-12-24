@@ -410,6 +410,12 @@ struct Made {
     out: Out,
 }
 
+struct Kept {
+    made: Arc<Made>,
+    /// On this connection.
+    given: bool,
+}
+
 struct Out(FullPath);
 
 impl Drop for Out {
@@ -429,9 +435,10 @@ struct Session {
     report: Report,
     waiting: VecDeque<Waiting>,
     running: Option<Block>,
-    /// Answers on their way; what could not be sent comes back.
-    giving: JoinSet<Option<Made>>,
-    kept: Vec<Made>,
+    /// Answers on their way.
+    giving: JoinSet<()>,
+    /// Made, and not known to have arrived: what is sent when a connection breaks may be lost on the way.
+    kept: Vec<Kept>,
     /// The trained voices asked for and not here yet: the request and the hash.
     coming: Vec<(u64, String)>,
     /// The block at work may bring a voice back into the engine's memory after it was to be forgotten.
@@ -499,9 +506,8 @@ impl Session {
         loop {
             let again = self.talk(&mut rx, back).await;
             drop(rx);
-            while let Some(given) = self.giving.join_next().await {
-                self.kept.extend(given.ok().flatten());
-            }
+            self.giving.shutdown().await;
+            self.kept.iter_mut().for_each(|kept| kept.given = false);
             let Some(guest) = (match again {
                 Some(guest) => Some(guest),
                 None => self.alone(back).await,
@@ -528,7 +534,7 @@ impl Session {
                 () = &mut too_long => return None,
                 made = ended(&mut self.running) => {
                     self.ended();
-                    self.kept.extend(made);
+                    self.kept.extend(made.map(|made| Kept { made: Arc::new(made), given: false }));
                     self.begin().await;
                 }
             }
@@ -570,12 +576,15 @@ impl Session {
                 }
                 made = ended(&mut self.running) => {
                     self.ended();
-                    if let Some(made) = made {
+                    if let Some(made) = made.map(Arc::new) {
+                        if self.ahead {
+                            self.kept.push(Kept { made: made.clone(), given: true });
+                        }
                         self.give(made);
                     }
                     self.begin().await;
                 }
-                Some(given) = self.giving.join_next() => self.kept.extend(given.ok().flatten()),
+                Some(_) = self.giving.join_next() => {}
             }
         }
     }
@@ -589,9 +598,11 @@ impl Session {
         }
     }
 
-    fn give(&mut self, made: Made) {
+    fn give(&mut self, made: Arc<Made>) {
         let tx = self.tx.clone();
-        self.giving.spawn(async move { give(&tx, &made).await.is_err().then_some(made) });
+        self.giving.spawn(async move {
+            let _ = give(&tx, &made).await;
+        });
     }
 
     async fn fail(&self, id: u64, code: &str, reason: Option<&str>) {
@@ -613,7 +624,7 @@ impl Session {
                     return self.fail(id, "cancelled", None).await;
                 }
                 let before = self.kept.len();
-                self.kept.retain(|made| made.id != id);
+                self.kept.retain(|kept| kept.made.id != id);
                 if let Some(at) = self.waiting.iter().position(|w| w.id == id) {
                     let missing = self.waiting.remove(at).map(|w| w.missing).unwrap_or_default();
                     self.fail(id, "cancelled", None).await;
@@ -625,6 +636,7 @@ impl Session {
                     block.cancel.cancel();
                 }
             }
+            Incoming::Message(Message::Got { id }) => self.kept.retain(|kept| kept.made.id != id),
             Incoming::Message(_) => {}
             Incoming::File(file) => {
                 if self.files.lacks_part(&file.sha256) {
@@ -721,9 +733,11 @@ impl Session {
 
     /// Whether the block is here from before a break. A made one is given again, and its files asked for again.
     async fn known(&mut self, id: u64) -> bool {
-        if let Some(at) = self.kept.iter().position(|made| made.id == id) {
-            let made = self.kept.swap_remove(at);
-            self.give(made);
+        if let Some(kept) = self.kept.iter_mut().find(|kept| kept.made.id == id) {
+            if !std::mem::replace(&mut kept.given, true) {
+                let made = kept.made.clone();
+                self.give(made);
+            }
             return true;
         }
         if let Some(waiting) = self.waiting.iter().find(|w| w.id == id) {

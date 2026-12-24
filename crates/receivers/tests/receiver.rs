@@ -624,6 +624,51 @@ async fn a_host_that_comes_back_gets_what_was_made_meanwhile() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_answer_is_kept_until_the_host_says_that_it_has_it() {
+    let s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    host.begin(1, "one", b"clip ").await;
+    host.result(1).await;
+    drop(host);
+
+    let mut host = s.planner("desk", "one").await;
+    let (named, _) = host.clip(b"clip ").await;
+    host.run(1, "one", vec![named.clone()]).await;
+    assert_eq!(host.result(1).await.0, b"clip one");
+    assert_eq!(s.asked("block.synth").len(), 1, "what was sent into a broken connection is made again");
+    host.say(&Message::Got { id: 1 }).await;
+    host.run(1, "one", vec![named]).await;
+    host.result(1).await;
+    assert_eq!(s.asked("block.synth").len(), 2);
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_block_that_ends_the_engine_fails_once_whatever_breaks() {
+    let mut s = Setup::new().await;
+    let mut host = s.planner("desk", "one").await;
+    let (named, _) = host.clip(b"clip ").await;
+    host.begin(1, "one", b"clip ").await;
+    host.result(1).await;
+    host.run(2, "crash", vec![named.clone()]).await;
+    drop(host);
+    soon("exit", s.exits.recv()).await.unwrap();
+    s.start_engine().await;
+
+    let mut host = s.planner("desk", "one").await;
+    host.run(2, "crash", vec![named]).await;
+    loop {
+        match host.message().await {
+            Message::Error { id: Some(2), .. } => break,
+            Message::State(_) => {}
+            other => panic!("{other:?}"),
+        }
+    }
+    assert_eq!(s.asked("block.synth").len(), 2, "it is made again");
+    s.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn blocks_that_are_kept_do_not_keep_another_host_out() {
     let mut s = Setup::new().await;
     let mut host = s.planner("desk", "one").await;
