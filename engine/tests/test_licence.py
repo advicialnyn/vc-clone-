@@ -245,7 +245,8 @@ def reads_on(monkeypatch):
 
     async def some_voices(*args):
         choice = types.SimpleNamespace(fields=dict)
-        return {"narrator": types.SimpleNamespace(choice=choice, ref_fields={}, out_fmt="wav")}
+        backend = types.SimpleNamespace(status=lambda: "ready")
+        return {"narrator": types.SimpleNamespace(backend=backend, choice=choice, ref_fields={}, out_fmt="wav")}
 
     def start(ctx, fn, *args):
         started.append(fn)

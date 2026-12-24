@@ -131,6 +131,9 @@
 * **Cancelar logo após o início interrompe mesmo o treinamento:** ao clicar em **Cancelar** no primeiro momento depois
   de **Iniciar treinamento**, **Treinar** mostrava o treinamento como interrompido, mas ele continuava sem aparecer: a
   placa de vídeo seguia ocupada e a fila esperava. Agora o treinamento para.
+* **A fala continua após pausar ou cancelar logo depois da busca:** **Pausar** ou **Cancelar** logo depois de o Mimvox
+  identificar quem fala em um livro, enquanto os modelos de voz eram carregados de novo, deixava a fala parada até o
+  Mimvox ser reiniciado. Agora os modelos terminam de carregar, e pausar e cancelar têm efeito imediato.
 
 ## 0.13.3
 

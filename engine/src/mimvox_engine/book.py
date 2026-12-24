@@ -944,6 +944,9 @@ def _start(ctx: Context, data: config.DataDir, bid: str, vs: dict[str, _Voice]) 
         raise EngineError("busy", t("book.reading_already"))
     if bid in _REREADING:
         raise EngineError("busy", t("book.reading_again"))
+    if not tts.is_busy():
+        for v in vs.values():  # a training may have taken the card since the voices were checked
+            tts.check_backend_ready(v.backend)
     job = tts.start_exclusive(ctx, lambda j: _run(ctx, j, data, bid, vs), t("busy.another_generation"), "book")
     _RUNNING[bid] = job
     _STOP.pop(bid, None)
@@ -1823,15 +1826,18 @@ async def _analyze(
     progress: cast.Progress,
     job: str,
 ) -> dict[str, Any]:
-    """The analysis with the speech models out of the GPU's way, loaded again after."""
+    """The analysis with the speech models out of the GPU's way. They load again after it in a task of their own, which
+    a cancel of the job does not stop; only a finished search waits for them."""
     st = book["settings"]
     tts.check_releasable(job)
     try:
         await tts.release_gpu(ctx)
-        return await cast.analyze(data.root, texts, str(st.get("language")), str(st["cast"]), progress)
+        found = await cast.analyze(data.root, texts, str(st.get("language")), str(st["cast"]), progress)
     finally:
-        if not aio.closing():
-            await tts.load_models(ctx)
+        reload = tts.reacquire_gpu(ctx)
+    if reload is not None:
+        await asyncio.shield(reload)
+    return found
 
 
 async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[str, _Voice]) -> None:

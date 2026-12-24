@@ -140,6 +140,9 @@
 * **Membatalkan tepat setelah mulai kini benar-benar menghentikan pelatihan:** saat **Batal** ditekan sesaat setelah
   **Mulai pelatihan**, tab **Latih** menampilkan pelatihan sebagai berhenti, padahal pelatihan terus berjalan tanpa
   terlihat: kartu grafis tetap sibuk dan antrean menunggu. Kini pelatihan berhenti.
+* **Suara berlanjut setelah Jeda atau Batal tepat sesudah pencarian:** **Jeda** atau **Batal** tepat setelah Mimvox
+  menemukan siapa yang berbicara dalam buku, saat model suara dimuat kembali, membuat suara berhenti sampai Mimvox
+  dimulai ulang. Kini model selesai dimuat, dan Jeda serta Batal langsung berlaku.
 
 ## 0.13.3
 

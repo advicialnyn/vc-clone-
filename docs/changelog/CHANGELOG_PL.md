@@ -132,6 +132,9 @@
 * **Anulowanie tuż po rozpoczęciu naprawdę zatrzymuje trening:** po naciśnięciu **Anuluj** w pierwszej chwili po
   **Rozpocznij trening** karta **Trening** pokazywała trening jako zatrzymany, ale trwał on dalej w ukryciu: karta
   graficzna była zajęta, a kolejka czekała. Teraz trening się zatrzymuje.
+* **Mowa działa dalej po wstrzymaniu lub anulowaniu tuż po szukaniu:** **Wstrzymaj** lub **Anuluj** tuż po tym, jak
+  Mimvox ustalił, kto mówi w książce, gdy modele głosu wczytywały się ponownie, zatrzymywało mowę do ponownego
+  uruchomienia Mimvox. Modele teraz wczytują się do końca, a wstrzymanie i anulowanie działają od razu.
 
 ## 0.13.3
 

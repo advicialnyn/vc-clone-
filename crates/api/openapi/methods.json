@@ -66,7 +66,7 @@
     {
       "name": "book.cancel",
       "summary": "Cancel a book",
-      "description": "Stops a running book (book.error with code cancelled follows) or marks a paused one cancelled, dropping the unfinished chapter's progress. Finished chapter files stay.",
+      "description": "Stops a running book (book.error with code cancelled follows) or marks a paused one cancelled, dropping the unfinished chapter's progress. Finished chapter files stay. Stopped while it finds who speaks, the speech models load again after it, and book.resume can answer not_ready (reason loading) until the models event says they are done.",
       "job": false,
       "events": [
         "book.error"
@@ -318,7 +318,7 @@
     {
       "name": "book.cast_cancel",
       "summary": "Stop finding who speaks",
-      "description": "Stops a running book.cast; book.cast_error with code cancelled follows.",
+      "description": "Stops a running book.cast; book.cast_error with code cancelled follows at once. The speech models load again after it; until the models event says they are done, a new search or a training answers not_ready, and so does speech by a model not loaded yet.",
       "job": false,
       "events": [
         "book.cast_error"
@@ -1026,7 +1026,7 @@
     {
       "name": "book.pause",
       "summary": "Pause a book being read",
-      "description": "Stops the job now and frees the slot; book.paused follows. bad_request when the book is not being read.",
+      "description": "Stops the job now and frees the slot; book.paused follows. Stopped while it finds who speaks, the speech models load again after it, and book.resume can answer not_ready (reason loading) until the models event says they are done. bad_request when the book is not being read.",
       "job": false,
       "events": [
         "book.paused"

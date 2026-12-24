@@ -147,6 +147,10 @@
 * **Annuler juste après le lancement arrête vraiment l'entraînement :** quand vous appuyiez sur **Annuler** dans les
   premiers instants après **Lancer l'entraînement**, **Entraîner** affichait l'entraînement comme arrêté, mais il
   continuait sans se voir : la carte graphique restait occupée et la file attendait. L'entraînement s'arrête désormais.
+* **La voix reprend après une pause ou une annulation juste après la recherche :** **Pause** ou **Annuler** juste après
+  que Mimvox avait trouvé qui parle dans un livre, pendant que les modèles vocaux se rechargeaient, laissait la voix
+  arrêtée jusqu'au redémarrage de Mimvox. Les modèles finissent maintenant de se charger, et la pause et l'annulation
+  prennent effet aussitôt.
 
 ## 0.13.3
 

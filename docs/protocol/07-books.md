@@ -95,6 +95,11 @@ only shows it.
   are being found; wait for it or cancel it").
 - A new search answers `not_ready` like `book.start`: with the `reason` `paused` while a voice trains (the training has
   the GPU) and `loading` while the speech models load. A result kept from before is still answered then.
+- The speech models load again in the background after every search, also one that failed or was stopped. A finished
+  search waits for them: `book.cast_done`, or the book's first segment, comes after the `models` event `ready` (or
+  `missing`). A job stopped or failed ends at once (`book.cast_error`, `book.paused`, `book.error`), and that event
+  comes later. Until then `train.start` and a new search answer `not_ready` (`reason` `loading`, for an instant
+  `paused`), and so do `tts.generate`, `book.start` and `book.resume` when the model that reads has not loaded.
 - The result is kept in `<data>/cast/<key>.json` (`key`: the chapters' texts, the language and the mode), and each
   speech line's in `<data>/cast/lines-<language>-<mode>.json`, found again by its text and its neighbours, so chapters
   joined or split differently keep it. Asking again about chapters whose lines were all searched before (a chapter

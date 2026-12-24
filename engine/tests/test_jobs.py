@@ -45,6 +45,7 @@ class Engine(server.Server):
 
     async def said(self):
         await self.flush()
+        self._writer = aio.spawn(self._write_lines(), name="stdout-writer")
         said = [json.loads(line) for line in self.lines.getvalue().decode().splitlines()]
         json.dumps(said, ensure_ascii=False).encode()  # the app's parser refuses half of a surrogate pair, escaped too
         return said
@@ -302,15 +303,16 @@ def test_a_book_the_closing_engine_stops_stays_recorded_as_running(root, monkeyp
 
 
 class Speech(omnivoice.OmniVoiceBackend):
-    """Loaded; ``release`` ends once ``hold`` does."""
+    """Loaded; ``release`` ends once ``hold`` does, and ``load`` once ``slow`` does."""
 
     def __init__(self, hold=nothing):
         super().__init__()
         self._status, self.last_load = "ready", {"device": "cpu"}
-        self.hold, self.loads = hold, 0
+        self.hold, self.loads, self.slow = hold, 0, nothing
 
     async def load(self, runtime):
         self.loads += 1
+        await self.slow()
         self._status = "ready"
 
     async def release(self):
@@ -387,7 +389,9 @@ def test_a_search_stopped_while_the_models_are_freed_loads_them_again(root, mode
         await asyncio.wait_for(srv.at_work.wait(), 10)
         assert tts.models_status()["tts"] == "paused"
         await stop(srv, job)
-        return model, [e for e, _ in await srv.end() if e != "models"], await model_events(srv)
+        ended = [e for e, _ in await srv.end() if e != "models"]
+        await reloaded()
+        return model, ended, await model_events(srv)
 
     model, ended, events = asyncio.run(run())
     assert ended == [event]
@@ -634,6 +638,211 @@ def test_a_book_waits_for_the_models_only_to_find_its_speakers(
     answer, projects = asyncio.run(run())
     assert answer == refused
     assert projects == (0 if refused and ask is start_book else 1)
+
+
+async def ask_for_a_text(srv):
+    return await tts.tts_generate(srv, {"text": "Hello.", "voice_id": "v", "accent": "own"})
+
+
+async def book_to_search(srv):
+    return book_with_characters(srv)
+
+
+async def search_alone(srv):
+    return (await ask_for_the_cast(srv))["job"]
+
+
+async def cancel_search(srv, _job):
+    await book.book_cast_cancel(srv, {})
+
+
+STOPS = pytest.mark.parametrize(
+    ("start", "stop", "event"),
+    [
+        (book_to_search, pause_book, "book.paused"),
+        (book_to_search, cancel_book, "book.error"),
+        (search_alone, cancel_search, "book.cast_error"),
+    ],
+    ids=["book.pause", "book.cancel", "book.cast_cancel"],
+)
+
+
+@pytest.fixture
+def reloading(root, models, searchable, trainable, monkeypatch):
+    """An engine whose speech model loads until ``go`` is set."""
+
+    async def trained(ctx, job, *_args):
+        ctx.emit("train.done", {}, job=job)
+
+    async def spoken(ctx, job, *_args):
+        ctx.emit("tts.done", {}, job=job)
+
+    monkeypatch.setattr(training, "_train", trained)
+    monkeypatch.setattr(tts, "_generate", spoken)
+    folder = root / "voices" / "v"
+    folder.mkdir(parents=True)
+    (folder / "voice.json").write_text('{"id": "v", "name": "V", "language": "en"}', encoding="utf-8")
+    sf.write(folder / "reference.wav", np.zeros(48_000, np.float32), 24_000)
+
+    def make_engine():
+        srv, model = Engine(root), models(Speech())
+        srv.loading, srv.go = asyncio.Event(), asyncio.Event()
+
+        async def slow():
+            srv.loading.set()
+            await srv.go.wait()
+
+        model.slow = slow
+        monkeypatch.setattr(model, "count_tokens", len)
+        monkeypatch.setattr(tts, "speech_language", lambda _params: ("en", model))
+        return srv, model
+
+    return make_engine
+
+
+async def refusals(srv, trainable):
+    said = []
+    for ask in (ask_for_a_text, trainable, ask_for_the_cast, lambda e: start_book(e, {"voices": {"men": "v"}})):
+        with pytest.raises(EngineError) as refused:
+            await ask(srv)
+        said.append((refused.value.code, refused.value.reason))
+    return said
+
+
+async def takes_work(srv, trainable):
+    """A text, then a training, each to its end."""
+    for ask in (ask_for_a_text, trainable):
+        assert (await ask(srv))["job"]
+        await srv.end()
+        await reloaded()
+
+
+def fails(*_args):
+    raise RuntimeError("no answer")
+
+
+@STOPS
+def test_a_job_stopped_while_the_models_load_after_its_search_leaves_them_loading(
+    root, reloading, trainable, start, stop, event
+):
+    async def run():
+        srv, model = reloading()
+        job = await start(srv)
+        await asyncio.wait_for(srv.loading.wait(), 10)
+        await stop(srv, job)
+        ended = [e for e, _ in await srv.end() if e != "models"]
+        during = await model_events(srv), await refusals(srv, trainable), model.loads
+        srv.go.set()
+        await reloaded()
+        order = [e["data"]["tts"] if e["event"] == "models" else e["event"] for e in await srv.said()]
+        after = [e for e in order if not e.endswith("progress")], tts.models_status()["tts"], model.loads
+        await takes_work(srv, trainable)
+        return ended, during, after
+
+    ended, (before, refused, loads), after = asyncio.run(run())
+    assert ended == [event]
+    assert before == ["paused", "loading"] and loads == 1
+    assert refused == [("not_ready", "loading")] * 4
+    assert after == (["paused", "loading", event, "ready"], "ready", 1)
+
+
+@STOPS
+@pytest.mark.parametrize("how", ["failed", "cancelled"])
+def test_a_stop_while_the_models_load_after_a_broken_search_leaves_them_loading(
+    root, reloading, trainable, monkeypatch, how, start, stop, event
+):
+    async def run():
+        srv, model = reloading()
+        monkeypatch.setattr(casting, "analyze", fails if how == "failed" else srv.block)
+        job = await start(srv)
+        if how == "cancelled":
+            await asyncio.wait_for(srv.at_work.wait(), 10)
+            await stop(srv, job)
+        await asyncio.wait_for(srv.loading.wait(), 10)
+        if job in srv._jobs:
+            await asyncio.wait([srv._jobs[job]], timeout=5)
+        if job in srv._jobs:
+            await stop(srv, job)
+        ended = [e for e, _ in await srv.end() if e != "models"]
+        loading = await model_events(srv)
+        srv.go.set()
+        await reloaded()
+        await takes_work(srv, trainable)
+        return ended, loading, model.loads
+
+    ended, loading, loads = asyncio.run(run())
+    assert ended == [event if how == "cancelled" else event.replace("paused", "error")]
+    assert loading == ["paused", "loading"]
+    assert loads == 2  # the search's, and the one after the training
+
+
+def test_a_load_that_fails_after_a_stopped_job_is_reported(root, reloading, monkeypatch):
+    async def run():
+        srv, model = reloading()
+        slow = model.slow
+
+        async def broken():
+            await slow()
+            raise RuntimeError("no such file")
+
+        model.slow = broken
+        await search_alone(srv)
+        await asyncio.wait_for(srv.loading.wait(), 10)
+        await cancel_search(srv, None)
+        await srv.end()
+        srv.go.set()
+        await reloaded()
+        return await model_events(srv)
+
+    assert asyncio.run(run()) == ["paused", "loading", "missing"]
+
+
+@pytest.mark.parametrize("start", [book_to_search, search_alone])
+def test_an_engine_that_closes_while_the_models_load_after_a_search_ends_its_job(root, reloading, monkeypatch, start):
+    async def run():
+        srv, model = reloading()
+        job = await start(srv)
+        await asyncio.wait_for(srv.loading.wait(), 10)
+        monkeypatch.setattr(aio, "_closing", [True])
+        task = srv._jobs[job]
+        task.cancel()
+        await asyncio.wait([task], timeout=10)
+        srv.go.set()
+        await reloaded()
+        return task.done(), model.loads, await model_events(srv)
+
+    assert asyncio.run(run()) == (True, 1, ["paused", "loading"])
+
+
+@pytest.mark.parametrize("ask", [start_book, resume_book])
+def test_a_training_taken_while_a_book_is_checked_refuses_the_book(root, reloading, trainable, monkeypatch, ask):
+    """The voice was checked before the training took the card, the generation slot after."""
+    checked = book._voices
+
+    async def run():
+        srv, _model = reloading()
+
+        async def then_a_training(*args):
+            found = await checked(*args)
+            assert (await trainable(srv))["job"]
+            return found
+
+        monkeypatch.setattr(book, "_voices", then_a_training)
+        monkeypatch.setattr(training, "_train", srv.block)
+        srv.go.set()
+        try:
+            with pytest.raises(EngineError) as refused:
+                await ask(srv, {"voices": {"men": "v"}})
+        finally:
+            for job in list(srv._jobs):
+                srv.cancel(job)
+            await srv.end()
+            await reloaded()
+        return refused.value, len(list(book.books_dir(config.data_dir(srv)).iterdir()))
+
+    refused, projects = asyncio.run(run())
+    assert (refused.code, refused.reason) == ("not_ready", "paused")
+    assert projects == (0 if ask is start_book else 1)
 
 
 @pytest.mark.parametrize("use", [train_with, search_with])
