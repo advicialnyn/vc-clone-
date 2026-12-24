@@ -1708,6 +1708,9 @@ pub struct BookDone {
 pub struct BookChapterIn<'a> {
     pub title: &'a str,
     pub text: &'a str,
+    /// Its place in the file, from 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub number: Option<usize>,
 }
 
 pub struct BookParams<'a> {
@@ -1715,6 +1718,8 @@ pub struct BookParams<'a> {
     pub source: Option<&'a str>,
     pub format: Option<&'a str>,
     pub chapters: Vec<BookChapterIn<'a>>,
+    /// How many chapters the file has.
+    pub total: usize,
     pub voice_id: &'a str,
     pub language: &'a str,
     pub expressiveness: f32,
@@ -1836,6 +1841,7 @@ pub fn book_start(p: &BookParams<'_>) -> Request {
         "source": p.source,
         "format": p.format,
         "chapters": p.chapters,
+        "total": p.total,
         "voice_id": p.voice_id,
         "language": p.language,
         "expressiveness": p.expressiveness,

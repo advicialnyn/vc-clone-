@@ -126,6 +126,13 @@
 * **Speech goes on after a Pause or Cancel right after the search:** **Pause** or **Cancel** just after Mimvox had found
   who speaks in a book, while the voice models loaded again, left speech stopped until Mimvox was restarted. The models
   now finish loading, and Pause and Cancel take effect at once.
+* **Chapters read later keep the book's order:** when a book was started with some chapters unticked and they were read
+  later, the M4B could have its chapters in the wrong order, and a later chapter could replace the file of another one
+  with the same title. A chapter's file now has its number in the book from the start: a book of chapters 3 and 5 has
+  the files 03 and 05. An older book gets the right order when you go on with it or read one of its chapters again, if
+  its list of chapters is still as it was. Its files keep their names. If you remove chapters from the list, or if two
+  chapters have the same text, chapters read later can still be in the wrong place, but no chapter's file is replaced.
+  If a chapter of an older book plays another chapter's text, press ↻ beside it to read it again.
 
 ## 0.13.3
 

@@ -13,6 +13,7 @@
   "book.being_started": "यह किताब अभी शुरू की जा रही है।",
   "book.cancelled": "किताब रद्द कर दी गई",
   "book.chapter_audio_gone": "इस अध्याय का ऑडियो अब मौजूद नहीं है।",
+  "book.chapter_file_gone": "“{title}” का ऑडियो अब मौजूद नहीं है। वह अध्याय फिर से पढ़वाएँ।",
   "book.chapter_not_finished": "यह अध्याय अभी पूरा नहीं हुआ है।",
   "book.chapters_already_in": "ये अध्याय पहले से किताब में हैं।",
   "book.failed_error": "एक गड़बड़ी के कारण किताब रुक गई।",

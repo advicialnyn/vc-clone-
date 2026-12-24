@@ -722,6 +722,17 @@
                   "type": "string",
                   "description": "Chapter title"
                 },
+                "number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The chapter's place in the source; null where it is not known"
+                },
+                "plays": {
+                  "type": "integer",
+                  "description": "The chapter's position in the M4B, from 1"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -1099,6 +1110,27 @@
           "id": {
             "type": "string",
             "description": "Book id"
+          },
+          "numbers": {
+            "type": "array",
+            "description": "The places in the source of the chapters the book has, by their index. A chapter without a place gets the one given; one it has is never changed. All or nothing: ignored unless every chapter has a different place here, the same as the one it has if it has one",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 99999
+            }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 99999,
+            "description": "How many chapters the source has now, read or not"
           },
           "voice_id": {
             "type": "string",
@@ -1532,6 +1564,17 @@
                   "type": "string",
                   "description": "Chapter title"
                 },
+                "number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The chapter's place in the source; null where it is not known"
+                },
+                "plays": {
+                  "type": "integer",
+                  "description": "The chapter's position in the M4B, from 1"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -1605,7 +1648,7 @@
     {
       "name": "book.add",
       "summary": "Add chapters to a book",
-      "description": "Adds the chapters the book lacks (by text), numbered in the files by number, and leaves it paused; book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read. bad_request with reason personal_book or commercial_book for a book started in the other mode. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
+      "description": "Adds the chapters the book lacks (by text), numbered in the files by number (without it they are counted on), and leaves it paused; the files that are there keep their names, and the M4B goes by the numbers (chapters that 0.13.3 added without a number come after the others when the M4B is made again); book.resume reads them into its folder with its settings or the ones given here. bad_request when none is new, busy while it is read. bad_request with reason personal_book or commercial_book for a book started in the other mode. In Commercial mode a voice for non-commercial use is bad_request with reason personal_voice, and one whose origin is not known with reason voice_origin_unknown and its id as detail: answer with voices.rename and designed_by.",
       "job": false,
       "params": {
         "type": "object",
@@ -1630,7 +1673,7 @@
                 },
                 "number": {
                   "type": "integer",
-                  "description": "The chapter's place in the source, for its file name"
+                  "description": "The chapter's place in the source, 1 to 99999, for its file name and its place in the M4B. Chapters without it come after the others"
                 }
               },
               "required": [
@@ -1638,6 +1681,27 @@
                 "text"
               ]
             }
+          },
+          "numbers": {
+            "type": "array",
+            "description": "The places in the source, as it is now, of the chapters the book has, by their index: of the first part for one that was split, of the whole for joined ones, null for one that is gone, which stays behind the chapter it followed and as many as stood unread between them. No file is renamed. When the number of unread chapters (total less the places given) is not what it was after the last call, total is left out, or a chapter with null never had a place, the M4B goes by the number each chapter was added with, then by title",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 99999
+            }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 99999,
+            "description": "How many chapters the source has now, read or not"
           },
           "voice_id": {
             "type": "string",
@@ -2065,6 +2129,17 @@
                   "type": "string",
                   "description": "Chapter title"
                 },
+                "number": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The chapter's place in the source; null where it is not known"
+                },
+                "plays": {
+                  "type": "integer",
+                  "description": "The chapter's position in the M4B, from 1"
+                },
                 "words": {
                   "type": "integer",
                   "description": "Words"
@@ -2255,6 +2330,27 @@
           "id": {
             "type": "string",
             "description": "Book id"
+          },
+          "numbers": {
+            "type": "array",
+            "description": "The places in the source of the chapters the book has, by their index. A chapter without a place gets the one given; one it has is never changed. All or nothing: ignored unless every chapter has a different place here, the same as the one it has if it has one",
+            "items": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 99999
+            }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 99999,
+            "description": "How many chapters the source has now, read or not"
           },
           "voice_id": {
             "type": "string",
@@ -2550,7 +2646,7 @@
                 },
                 "number": {
                   "type": "integer",
-                  "description": "The chapter's place in the source, for its file name"
+                  "description": "The chapter's place in the source, 1 to 99999, for its file name and its place in the M4B. Chapters without it come after the others"
                 }
               },
               "required": [
@@ -2558,6 +2654,15 @@
                 "text"
               ]
             }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of chapters in the whole source, for the width of the numbers in the file names; default: the chapters given",
+            "minimum": 1,
+            "maximum": 99999
           },
           "voice_id": {
             "type": "string",

@@ -16,7 +16,7 @@ import threading
 import time
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path, PurePath, PurePosixPath
@@ -61,6 +61,7 @@ QUALITY_CHECKS = True
 ENCODE_QUALITY = "standard"
 M4B_BITRATE = "96k"
 MAX_CHARS = 20_000_000
+MAX_CHAPTERS = 99_999  # five digits in a file name
 WAV_LIMIT = 0xFFFFFFFF - 1024  # a RIFF WAV cannot pass 4 GB: RF64 above that
 ROLES = ("men", "women")
 CAST_LIST = 30
@@ -359,6 +360,7 @@ def summary(data: config.DataDir, book: dict[str, Any], state: dict[str, Any]) -
 def _chapter_rows(book: dict[str, Any], state: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     chs = state.get("chapters") or []
+    plays = {i: at for at, i in enumerate(_order(book.get("chapters") or []), 1)}
     for i, c in enumerate(book.get("chapters") or []):
         cs = chs[i] if i < len(chs) else _new_chapter_state()
         audio, el = float(cs.get("audio_s") or 0.0), float(cs.get("elapsed_s") or 0.0)
@@ -366,6 +368,8 @@ def _chapter_rows(book: dict[str, Any], state: dict[str, Any]) -> list[dict[str,
             {
                 "index": i,
                 "title": c.get("title"),
+                "number": c.get("number"),
+                "plays": plays[i],
                 "words": c.get("words"),
                 "chars": c.get("chars"),
                 "status": cs.get("status") or "waiting",
@@ -513,6 +517,32 @@ async def _check_search(data: config.DataDir, st: dict[str, Any], chapters: list
         tts.check_models_settled()
 
 
+def _is_place(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MAX_CHAPTERS
+
+
+@dataclass(frozen=True)
+class _Source:
+    """The places in the source of the chapters a book has, by index, and how many chapters the source has."""
+
+    numbers: Sequence[int | None] = ()
+    total: int | None = None
+
+
+def _source(params: dict[str, Any]) -> _Source:
+    numbers = params.get("numbers") or []
+    if not isinstance(numbers, list) or not all(n is None or _is_place(n) for n in numbers):
+        raise EngineError("bad_request", "'numbers' must list the places in the source of the book's chapters")
+    return _Source(numbers, _total(params))
+
+
+def _total(params: dict[str, Any]) -> int | None:
+    total = params.get("total")
+    if total is not None and not _is_place(total):
+        raise EngineError("bad_request", f"'total' must be the number of chapters in the source, 1 to {MAX_CHAPTERS}")
+    return total
+
+
 def _clean_chapters(raw: Any) -> list[dict[str, Any]]:
     from .dataset.text import count_words
 
@@ -528,7 +558,7 @@ def _clean_chapters(raw: Any) -> list[dict[str, Any]]:
             continue
         total += len(text)
         row: dict[str, Any] = {"title": title, "text": text, "words": count_words(text)}
-        if isinstance(c.get("number"), int) and not isinstance(c.get("number"), bool) and c["number"] > 0:
+        if _is_place(c.get("number")):
             row["number"] = c["number"]
         out.append(row)
     if not out:
@@ -546,6 +576,7 @@ def _create(
     chapters: list[dict[str, Any]],
     settings: dict[str, Any],
     ref: str | None = None,
+    total: int = 0,
 ) -> dict[str, Any]:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     base = f"{voices.slugify(title)[:32].strip('-') or 'book'}-{stamp}"
@@ -559,7 +590,12 @@ def _create(
     while folder.exists() or any(_folder_taken(data, folder)):
         n += 1
         folder = root / f"{name} ({n})"
-    _name_files(chapters, settings, len(chapters))
+    given = _given(chapters)
+    for i, c in enumerate(chapters, 1):
+        c["listed"] = i
+    if given:
+        _count_on(chapters, max(given))
+    _name_files(chapters, settings, max(2, len(str(max(total, _last_number(chapters))))))
     book = {
         "id": bid,
         "title": title,
@@ -572,6 +608,8 @@ def _create(
         "words": sum(int(c["words"]) for c in chapters),
         "chapters": chapters,
     }
+    if given and total:
+        book["unread"] = total - len(chapters)
     if ref is not None:
         book["ref"] = ref
     (books_dir(data) / bid / "work").mkdir(parents=True, exist_ok=True)
@@ -580,17 +618,124 @@ def _create(
     return book
 
 
-def _name_files(chapters: list[dict[str, Any]], settings: dict[str, Any], total: int) -> None:
-    """Files numbered by the chapter's place in the source (`number`), else by its place among those read."""
-    width = max(2, len(str(total)))
+def _numbers(chapters: list[dict[str, Any]]) -> list[int]:
+    """Each chapter's place in the source (`number`), else its place among those read."""
+    return [i + 1 if (n := c.get("number")) is None else int(n) for i, c in enumerate(chapters)]
+
+
+def _given(chapters: list[dict[str, Any]]) -> list[int]:
+    return [c["number"] for c in chapters if c.get("number")]
+
+
+def _count_on(chapters: list[dict[str, Any]], last: int) -> None:
+    """The chapters without a place come after ``last``, in the order given."""
+    for n, c in enumerate((c for c in chapters if not c.get("number")), last + 1):
+        c["number"] = n
+
+
+def _keep_listed(chapters: list[dict[str, Any]]) -> None:
+    """``listed``: the number a chapter was added with, for its order in ``_order``."""
     for i, c in enumerate(chapters):
-        n = c.get("number") or i + 1
-        c["file"] = f"{n:0{width}d} - {safe_name(c['title'], 60) or 'Chapter'}"
+        c.setdefault("listed", c.get("number") or i + 1)
+
+
+def _order(chapters: list[dict[str, Any]]) -> list[int]:
+    """The chapters' indexes as the M4B plays them; while a place is not known, by ``listed`` and title."""
+    if any(c.get("number") is None for c in chapters):
+        listed = [c.get("listed") or c.get("number") or i + 1 for i, c in enumerate(chapters)]
+        return sorted(range(len(chapters)), key=lambda i: (listed[i], safe_name(str(chapters[i].get("title")), 60), i))
+    return sorted(range(len(chapters)), key=lambda i: (chapters[i]["number"], chapters[i].get("after") or 0, i))
+
+
+def _fill_places(book: dict[str, Any], source: _Source) -> bool:
+    """Whether chapters without a place got one. Only a list with every chapter, each at the place it has if it has one,
+    is surely the one the book was read from."""
+    chapters, numbers = book["chapters"], source.numbers
+    has = [c.get("number") for c in chapters]
+    fits = len(numbers) == len(has) == len(set(numbers)) and all(numbers)
+    if None not in has or not fits or any(old not in (None, n) for old, n in zip(has, numbers)):
+        return False
+    _keep_listed(chapters)
+    for n, c in zip(numbers, chapters):
+        c["number"] = n
+    if source.total:
+        book["unread"] = source.total - len(chapters)
+    return True
+
+
+def _place_by_list(book: dict[str, Any], source: _Source) -> None:
+    """Gives the chapters their places in the list of now. One gone from it stays behind the chapter it followed and as
+    many of the list as stood unread between them; when the list has more or fewer unread ones, it is not known."""
+    chapters, before = book["chapters"], book.pop("unread", None)
+    _keep_listed(chapters)
+    if not source.numbers:
+        return
+    now = [*source.numbers, *[None] * len(chapters)][: len(chapters)]
+    unread = source.total - sum(n is not None for n in now) if source.total else None
+    if None in now and (unread is None or unread != before or any(c.get("number") is None for c in chapters)):
+        for n, c in zip(now, chapters):
+            c["number"], c["after"] = n, 0
+        return
+    if unread is not None:
+        book["unread"] = unread
+    order = _order(chapters)
+    limit, limits, sharing = MAX_CHAPTERS, {}, Counter(now)
+    for i in reversed(order):
+        limits[i] = limit
+        limit = min(limit, (now[i] or limit + 1) - 1)
+    number = after = was = 0
+    for i in order:
+        c = chapters[i]
+        old = c.get("number") or 0
+        if n := now[i]:
+            sharing[n] -= 1
+            place = n, -sharing[n]
+        else:
+            unread_before = max(0, old - was - (0 if (c.get("after") or 0) > 0 else 1))
+            n = max(number, min(number + unread_before, limits[i]))
+            place = n, after + 1 if n == number else 1
+        c["number"], c["after"] = number, after = place
+        was = old
+
+
+def _last_number(chapters: list[dict[str, Any]]) -> int:
+    return max(_numbers(chapters), default=0)
+
+
+def _same_name(name: str) -> str:
+    """Names that are one file on Windows or macOS are equal."""
+    return unicodedata.normalize("NFC", name).casefold()
+
+
+def _free_name(name: str, taken: set[str]) -> str:
+    free, n = name, 1
+    while _same_name(free) in taken:
+        n += 1
+        free = f"{name} ({n})"
+    return free
+
+
+def _name_files(
+    chapters: list[dict[str, Any]], settings: dict[str, Any], width: int, book: Sequence[dict[str, Any]] = ()
+) -> None:
+    taken = {_same_name(c["file"]) for c in book}
+    for n, c in zip(_numbers(chapters), chapters):
+        c["file"] = _free_name(f"{n:0{width}d} - {safe_name(c['title'], 60) or 'Chapter'}", taken)
+        taken.add(_same_name(c["file"]))
         c["chars"] = _flat_chars(spoken_text(c, settings["read_titles"]))
 
 
+def _width(book: list[dict[str, Any]]) -> int:
+    """The digits that the book's file names have: later files get as many, so that they sort among them."""
+    return min((len(m[0]) for c in book if (m := re.match(r"\d+", str(c.get("file") or "")))), default=2)
+
+
 def _add_chapters(
-    data: config.DataDir, bid: str, chapters: list[dict[str, Any]], overrides: dict[str, Any] | None = None
+    data: config.DataDir,
+    bid: str,
+    chapters: list[dict[str, Any]],
+    overrides: dict[str, Any] | None = None,
+    source: _Source = _Source(),
 ) -> int:
     """Appends the chapters the book lacks (by text), read on with the voices in ``overrides`` from now on."""
     with _LOCK:
@@ -601,11 +746,13 @@ def _add_chapters(
         new = [c for c in chapters if c["text"] not in have]
         if not new:
             return 0
-        numbers = [int(c.get("number") or 0) for c in book["chapters"] + new]
-        _name_files(new, book["settings"], max([len(book["chapters"]) + len(new), *numbers]))
-        start = len(book["chapters"])
-        for i, c in enumerate(new):
-            c.setdefault("number", start + i + 1)
+        _place_by_list(book, source)
+        for i, c in enumerate(new, len(book["chapters"]) + 1):
+            c["listed"] = c.get("number") or i
+        if "unread" in book:
+            book["unread"] -= len(new)
+        _count_on(new, max(len(book["chapters"]), _last_number(book["chapters"]), *_given(new)))
+        _name_files(new, book["settings"], _width(book["chapters"]), book["chapters"])
         book["chapters"] += new
         book["words"] = sum(int(c["words"]) for c in book["chapters"])
         state["chapters"] += [_new_chapter_state() for _ in new]
@@ -681,6 +828,7 @@ async def book_start(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
 async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any], ref: str | None) -> dict[str, Any]:
     settings = _settings(params)
     chapters = _clean_chapters(params.get("chapters"))
+    total = _total(params)
     title = re.sub(r"\s+", " ", str(params.get("title") or "")).strip() or "Book"
     if settings["cast"] and not cast.installed(data.root):
         raise EngineError("not_ready", t("cast.not_installed"))
@@ -692,7 +840,7 @@ async def _start_new(ctx: Context, data: config.DataDir, params: dict[str, Any],
     settings["output_format"] = v.out_fmt
     source = params.get("source") if isinstance(params.get("source"), str) else None
     fmt = params.get("format") if isinstance(params.get("format"), str) else None
-    book = await aio.run_io(_create, data, title, source, fmt, chapters, settings, ref)
+    book = await aio.run_io(_create, data, title, source, fmt, chapters, settings, ref, total or 0)
     try:
         job = _start(ctx, data, book["id"], vs)
     except EngineError:  # another job took the slot while the project was written
@@ -857,25 +1005,29 @@ def _apply(book: dict[str, Any], overrides: dict[str, Any]) -> bool:
     return changed
 
 
-def _set_settings(data: config.DataDir, bid: str, overrides: dict[str, Any]) -> dict[str, Any]:
+def _set_settings(
+    data: config.DataDir, bid: str, overrides: dict[str, Any], source: _Source = _Source()
+) -> dict[str, Any]:
     with _LOCK:
         book, _ = _load(data, bid)
-        if _apply(book, overrides):
+        if _apply(book, overrides) | _fill_places(book, source):
             _write_book(data, bid, book)
         return book
 
 
 @method("book.add")
 async def book_add(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
-    """``{"id", "chapters": [{"title","text","number"?}], "voice_id"?, "voices"?, "cast"?}`` -> as ``book.get``: adds
-    the chapters the book lacks, read into its folder by ``book.resume`` (with the voices given, from now on)."""
+    """``{"id", "chapters": [{"title","text","number"?}], "numbers"?, "total"?, "voice_id"?, "voices"?, "cast"?}`` ->
+    as ``book.get``: adds the chapters the book lacks, read into its folder by ``book.resume`` (with the voices given,
+    from now on)."""
     data = config.data_dir(ctx)
     bid = str(params.get("id") or "")
     if bid in _RUNNING or bid in _REREADING:
         raise EngineError("busy", t("book.reading_pause_first"))
     chapters = _clean_chapters(params.get("chapters"))
+    source = _source(params)
     overrides = await _overrides(data, params)
-    added = await aio.run_io(_add_chapters, data, bid, chapters, overrides)
+    added = await aio.run_io(_add_chapters, data, bid, chapters, overrides, source)
     if not added:
         raise EngineError("bad_request", t("book.chapters_already_in"))
     book, state = await aio.run_io(_load, data, bid)
@@ -919,6 +1071,7 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if state.get("status") == "done":
         raise EngineError("bad_request", t("book.finished"))
     licence.check_book(book.get("licence"))
+    source = _source(params)
     overrides = await _overrides(data, params)
     if overrides:
         book = await aio.run_io(_set_settings, data, bid, overrides)
@@ -926,14 +1079,18 @@ async def book_resume(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
         "id": bid,
         "folder": book["folder"],
         "chapters": len(book["chapters"]),
-        **await _resume(ctx, data, bid, book),
+        **await _resume(ctx, data, bid, book, source),
     }
 
 
-async def _resume(ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any]) -> dict[str, Any]:
+async def _resume(
+    ctx: Context, data: config.DataDir, bid: str, book: dict[str, Any], source: _Source = _Source()
+) -> dict[str, Any]:
     licence.check_book(book.get("licence"))
     vs = await _voices(ctx, data, book["settings"])
     await _check_search(data, book["settings"], book["chapters"])
+    if source.numbers:
+        await aio.run_io(_set_settings, data, bid, {}, source)
     v = vs["narrator"]
     return {"job": _start(ctx, data, bid, vs), **v.choice.fields(), **v.ref_fields}
 
@@ -1065,9 +1222,15 @@ async def _reread_checked(data: config.DataDir, bid: str, params: dict[str, Any]
         chapters = sorted(set(raw))
     else:
         raise EngineError("bad_request", f"'chapters' must be chapter indexes from 0 to {n - 1}")
+    source = _source(params)
     overrides = await _overrides(data, params)
-    await aio.run_io(_reread, data, bid, book, state, overrides, chapters)
+    await aio.run_io(_reread, data, bid, book, state, overrides, chapters, source)
     return {**summary(data, book, state), "settings": book.get("settings"), "chapter_list": _chapter_rows(book, state)}
+
+
+def _files_of_others(state: dict[str, Any], k: int) -> set[str]:
+    """0.13.3 and earlier could give two chapters of a book one file."""
+    return {_same_name(Path(cs["path"]).name) for j, cs in enumerate(state["chapters"]) if j != k and cs.get("path")}
 
 
 def _reread(
@@ -1077,16 +1240,18 @@ def _reread(
     state: dict[str, Any],
     overrides: dict[str, Any],
     chapters: list[int],
+    source: _Source = _Source(),
 ) -> None:
     with _LOCK:
-        if _apply(book, overrides):
+        if _apply(book, overrides) | _fill_places(book, source):
             _write_book(data, bid, book)
         for k in chapters:
             cs = state["chapters"][k]
             state["audio_s"] = max(0.0, float(state.get("audio_s") or 0.0) - float(cs.get("audio_s") or 0.0))
             state["elapsed_s"] = max(0.0, float(state.get("elapsed_s") or 0.0) - float(cs.get("elapsed_s") or 0.0))
+            is_shared = bool(cs.get("path")) and _same_name(Path(cs["path"]).name) in _files_of_others(state, k)
             old = [
-                cs.get("path"),
+                None if is_shared else cs.get("path"),
                 _pcm_path(data, bid, k),
                 _segs_path(data, bid, k),
                 _timing_path(data, bid, k),
@@ -1355,7 +1520,7 @@ def _finish_chapter(
     made_under = licence.joined(s.get("licence") for s in state["chapters"][k].get("stats") or [])
     folder = Path(book["folder"])
     folder.mkdir(parents=True, exist_ok=True)
-    stem = book["chapters"][k]["file"]
+    stem = _free_name(book["chapters"][k]["file"], {Path(name).stem for name in _files_of_others(state, k)})
     wav = folder / f"{stem}.wav" if fmt == "wav" else _work(data, bid) / f"{k + 1:03d}.wav"
     part = wav.with_name(wav.name + ".part")
     size = pcm.stat().st_size
@@ -1498,9 +1663,12 @@ def _make_m4b(
     lst, meta = work / "m4b.txt", work / "m4b.meta"
     rows, at_ms = [], 0
     lines: list[str] = []
-    for c, cs in sorted(zip(book["chapters"], state["chapters"]), key=lambda p: str(p[0].get("file") or "")):
+    for i in _order(book["chapters"]):
+        c, cs = book["chapters"][i], state["chapters"][i]
         if cs.get("status") != "done" or not cs.get("path"):
             continue
+        if not Path(cs["path"]).is_file():  # ffmpeg would end the M4B before it and report no error
+            raise EngineError("not_found", t("book.chapter_file_gone", title=c["title"]))
         rows.append("file '" + str(cs["path"]).replace("'", "'\\''") + "'")
         dur = round(float(cs.get("duration_s") or cs.get("audio_s") or 0.0) * 1000)
         lines += [

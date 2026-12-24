@@ -13,6 +13,7 @@
   "book.being_started": "Ця книга саме запускається.",
   "book.cancelled": "читання книги скасовано",
   "book.chapter_audio_gone": "Аудіо цього розділу більше немає.",
+  "book.chapter_file_gone": "Аудіо розділу «{title}» більше немає. Прочитайте цей розділ ще раз.",
   "book.chapter_not_finished": "Цей розділ ще не готовий.",
   "book.chapters_already_in": "Ці розділи вже є в книзі.",
   "book.failed_error": "Читання книги зупинилося через помилку.",

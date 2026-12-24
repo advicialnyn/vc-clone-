@@ -13,6 +13,7 @@
   "book.being_started": "Buku ini sedang dimulai.",
   "book.cancelled": "buku dibatalkan",
   "book.chapter_audio_gone": "Audio bab ini sudah tidak ada.",
+  "book.chapter_file_gone": "Audio “{title}” sudah tidak ada. Bacakan bab itu lagi.",
   "book.chapter_not_finished": "Bab ini belum selesai.",
   "book.chapters_already_in": "Bab-bab ini sudah ada di buku.",
   "book.failed_error": "Buku berhenti karena terjadi kesalahan.",

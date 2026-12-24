@@ -13,6 +13,7 @@
   "book.being_started": "Ta książka właśnie się uruchamia.",
   "book.cancelled": "anulowano czytanie książki",
   "book.chapter_audio_gone": "Dźwięk tego rozdziału już nie istnieje.",
+  "book.chapter_file_gone": "Dźwięk rozdziału „{title}” już nie istnieje. Przeczytaj ten rozdział ponownie.",
   "book.chapter_not_finished": "Ten rozdział nie jest jeszcze gotowy.",
   "book.chapters_already_in": "Te rozdziały są już w książce.",
   "book.failed_error": "Czytanie książki zostało przerwane przez błąd.",

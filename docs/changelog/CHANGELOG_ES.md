@@ -138,6 +138,14 @@
 * **La voz sigue tras pausar o cancelar justo después de la búsqueda:** **Pausar** o **Cancelar** justo después de que
   Mimvox encontrara quién habla en un libro, mientras los modelos de voz se volvían a cargar, dejaba la voz detenida
   hasta reiniciar Mimvox. Ahora los modelos terminan de cargarse, y pausar y cancelar surten efecto al instante.
+* **Los capítulos leídos más tarde mantienen el orden del libro:** si un libro se empezaba con algunos capítulos sin
+  marcar y estos se leían después, el M4B podía tener los capítulos en mal orden, y un capítulo posterior podía
+  sustituir el archivo de otro con el mismo título. Ahora el archivo de un capítulo lleva desde el principio su número
+  en el libro: un libro con los capítulos 3 y 5 tiene los archivos 03 y 05. Un libro anterior recibe el orden correcto
+  cuando sigues con él o vuelves a leer uno de sus capítulos, si su lista de capítulos sigue como estaba. Sus archivos
+  conservan sus nombres. Si quitas capítulos de la lista, o si dos capítulos tienen el mismo texto, los capítulos leídos
+  después aún pueden quedar en el lugar equivocado, pero no se sustituye el archivo de ningún capítulo. Si un capítulo
+  de un libro anterior reproduce el texto de otro, pulsa ↻ a su lado para volver a leerlo.
 
 ## 0.13.3
 

@@ -492,6 +492,9 @@ async fn books_and_jobs_with_progress() {
     assert_eq!(status["settings"]["voice_id"], "fake-voice");
     assert_eq!(status["settings"]["source"], doc.display().to_string());
 
+    let start = sent(&api.data, "book.start");
+    assert_eq!((&start["chapters"][3]["number"], &start["total"]), (&json!(4), &json!(4)));
+
     let req = json!({ "name": "wait_job", "arguments": { "job": job }, "_meta": { "progressToken": "p-book" } });
     let res = mcp.request("tools/call", req).await;
     let ended = &res["result"]["structuredContent"];
@@ -507,8 +510,19 @@ async fn books_and_jobs_with_progress() {
     assert_eq!(mcp.ok("job_status", json!({ "job": job })).await["state"], "done");
     assert_eq!(mcp.ok("book_status", json!({})).await["books"][0]["status"], "done");
 
+    let picked = mcp.ok("start_book", json!({ "path": doc, "chapter_indexes": [1, 3] })).await;
+    let start = sent(&api.data, "book.start");
+    let places = |params: &Value| json!([params["chapters"][0]["number"], params["chapters"][1]["number"]]);
+    assert_eq!((places(&start), &start["total"]), (json!([2, 4]), &json!(4)));
+    mcp.ok("wait_job", json!({ "job": picked["job"] })).await;
+    let more = json!({ "id": picked["id"], "action": "add_chapters", "path": doc, "chapter_indexes": [0, 2] });
+    mcp.ok("manage_book", more).await;
+    assert_eq!(places(&sent(&api.data, "book.add")), json!([1, 3]));
+
     let chapters: Vec<Value> = (1..=6).map(|i| json!({ "title": format!("Part {i}"), "text": "Some text." })).collect();
     let started = mcp.ok("start_book", json!({ "title": "Short", "chapters": chapters })).await;
+    let start = sent(&api.data, "book.start");
+    assert!(start["chapters"][0].get("number").is_none() && start.get("total").is_none(), "nothing tells the places");
     let book = started["id"].as_str().unwrap().to_string();
     mcp.ok("pause_book", json!({ "id": book })).await;
     let paused = mcp.ok("wait_job", json!({ "job": started["job"] })).await;

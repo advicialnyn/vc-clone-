@@ -13,6 +13,7 @@
   "book.being_started": "Este livro está sendo iniciado.",
   "book.cancelled": "o livro foi cancelado",
   "book.chapter_audio_gone": "O áudio deste capítulo não existe mais.",
+  "book.chapter_file_gone": "O áudio de “{title}” não existe mais. Leia esse capítulo de novo.",
   "book.chapter_not_finished": "Este capítulo ainda não está pronto.",
   "book.chapters_already_in": "Estes capítulos já estão no livro.",
   "book.failed_error": "O livro parou por causa de um erro.",

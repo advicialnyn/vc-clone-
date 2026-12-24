@@ -135,6 +135,14 @@
 * **Mowa działa dalej po wstrzymaniu lub anulowaniu tuż po szukaniu:** **Wstrzymaj** lub **Anuluj** tuż po tym, jak
   Mimvox ustalił, kto mówi w książce, gdy modele głosu wczytywały się ponownie, zatrzymywało mowę do ponownego
   uruchomienia Mimvox. Modele teraz wczytują się do końca, a wstrzymanie i anulowanie działają od razu.
+* **Rozdziały czytane później zachowują kolejność książki:** gdy książkę zaczęto z niektórymi rozdziałami
+  niezaznaczonymi, a przeczytano je później, M4B mógł mieć rozdziały w złej kolejności, a późniejszy rozdział mógł
+  zastąpić plik innego o tym samym tytule. Plik rozdziału ma teraz od początku jego numer w książce: książka z
+  rozdziałami 3 i 5 ma pliki 03 i 05. Starsza książka dostanie właściwą kolejność, gdy będziesz ją kontynuować albo
+  przeczytasz ponownie jeden z jej rozdziałów, jeśli jej lista rozdziałów jest nadal taka, jaka była. Jej pliki
+  zachowają nazwy. Jeśli usuniesz rozdziały z listy albo dwa rozdziały mają ten sam tekst, rozdziały przeczytane później
+  mogą nadal być w złym miejscu, ale plik żadnego rozdziału nie zostanie zastąpiony. Jeśli rozdział starszej książki
+  odtwarza tekst innego, naciśnij obok niego ↻, aby przeczytać go ponownie.
 
 ## 0.13.3
 

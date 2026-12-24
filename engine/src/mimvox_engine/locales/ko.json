@@ -13,6 +13,7 @@
   "book.being_started": "이 책을 시작하는 중입니다.",
   "book.cancelled": "책 읽기가 취소되었습니다",
   "book.chapter_audio_gone": "이 챕터의 오디오가 더 이상 없습니다.",
+  "book.chapter_file_gone": "“{title}”의 오디오가 더 이상 없습니다. 그 챕터를 다시 읽으십시오.",
   "book.chapter_not_finished": "이 챕터는 아직 완성되지 않았습니다.",
   "book.chapters_already_in": "이 챕터들은 이미 책에 있습니다.",
   "book.failed_error": "오류 때문에 책 읽기가 멈췄습니다.",

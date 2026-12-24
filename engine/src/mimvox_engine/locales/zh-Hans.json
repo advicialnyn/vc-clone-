@@ -13,6 +13,7 @@
   "book.being_started": "这本书正在启动。",
   "book.cancelled": "已取消朗读这本书",
   "book.chapter_audio_gone": "这一章的音频已不存在。",
+  "book.chapter_file_gone": "“{title}”的音频已不存在。请重新朗读这一章。",
   "book.chapter_not_finished": "这一章尚未完成。",
   "book.chapters_already_in": "这些章节已在书中。",
   "book.failed_error": "这本书因出错而停止了朗读。",

@@ -12,7 +12,7 @@ fn draft(s: &mut AppState, path: &str) {
     for (i, c) in d.chapters.iter_mut().enumerate() {
         c.text = format!("{path}, chapter {i}.");
     }
-    s.book.book_keys.clear();
+    s.book.book_texts.clear();
     s.shell.asked.get_or_insert_default();
 }
 
@@ -44,7 +44,17 @@ fn event(s: &mut AppState, name: &str, data: Value) {
 }
 
 fn begun(s: &mut AppState, id: &str) {
+    let mut rows = sent(s, "book.start")["chapters"].clone();
+    rows.as_array_mut().unwrap().retain(|row| !row["text"].as_str().unwrap().trim().is_empty());
+    for (at, row) in rows.as_array_mut().unwrap().iter_mut().enumerate() {
+        (row["index"], row["status"]) = (json!(at), json!("waiting"));
+    }
     answer(s, "book.start", Ok(json!({ "id": id, "job": format!("job-{id}"), "folder": "/o" })));
+    if s.book.link_req.is_some() {
+        let mut book = serde_json::to_value(linked(s).unwrap()).unwrap();
+        book["chapter_list"] = rows;
+        answer(s, "book.get", Ok(book));
+    }
 }
 
 fn reads(id: &str) -> Value {
@@ -155,7 +165,7 @@ fn a_paused_book_lets_the_next_one_run_and_goes_on_right_after_it() {
     assert_eq!(states(&s), [("Moby", Status::Paused), ("Dick", Status::Running), ("a", Status::Waiting)]);
     s.queue.go_on(first);
     queue::pump(&mut s);
-    assert_eq!(asked(&s).last(), Some(&"book.start"), "one thing at a time");
+    assert_eq!(asked(&s)[asked(&s).len() - 2..], ["book.start", "book.get"], "one thing at a time");
     event(&mut s, "book.done", json!({ "id": "dick-1", "audio_s": 60.0 }));
     assert_eq!(sent(&s, "book.resume"), json!({ "id": BOOK }));
     assert_eq!(states(&s), [("Moby", Status::Running), ("Dick", Status::Done), ("a", Status::Waiting)]);
@@ -232,6 +242,208 @@ fn the_draft_keeps_its_book_while_another_one_is_read() {
     assert_eq!(linked(&s).unwrap().totals.audio_s, 0.0);
     stop(&mut s, "cancel");
     assert_eq!(sent(&s, "book.cancel"), json!({ "id": BOOK }), "the book on the screen, not the one being read");
+}
+
+fn places(params: &Value) -> Vec<u64> {
+    params["chapters"].as_array().unwrap().iter().filter_map(|c| c["number"].as_u64()).collect()
+}
+
+#[test]
+fn a_new_book_tells_the_places_of_its_chapters_in_the_file() {
+    let mut s = app();
+    let chapters = &mut s.book.draft.as_mut().unwrap().chapters;
+    chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = i == 2 || i == 4);
+    read_book(&mut s);
+    let start = sent(&s, "book.start");
+    assert_eq!((places(&start), &start["total"]), (vec![3, 5], &json!(CHAPTERS.len())));
+}
+
+#[test]
+fn chapters_added_later_tell_the_places_of_those_the_book_has() {
+    let mut s = app();
+    let d = s.book.draft.as_mut().unwrap();
+    d.book_id = Some(BOOK.into());
+    d.chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = i < 3);
+    link_book(&mut s);
+    let row = |index: usize, text: &str| json!({ "index": index, "title": "A", "status": "done", "text": text });
+    let rows = [row(0, "/b/Moby.epub, chapter 2."), row(1, "Joined since."), row(2, "/b/Moby.epub, chapter 4.")];
+    answer(&mut s, "book.get", Ok(json!({ "id": BOOK, "status": "paused", "chapter_list": rows })));
+    read_book(&mut s);
+    let add = sent(&s, "book.add");
+    assert_eq!((places(&add), &add["numbers"]), (vec![1, 2], &json!([3, null, 5])));
+    assert_eq!(add["total"], json!(CHAPTERS.len()));
+}
+
+/// An old book of chapters 3 and 5, then 1: every chapter of the draft is in it.
+fn old_book(texts: [&str; 3], status: [&str; 3]) -> AppState {
+    let mut s = app();
+    let d = s.book.draft.as_mut().unwrap();
+    d.book_id = Some(BOOK.into());
+    d.chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = [0, 2, 4].contains(&i));
+    link_book(&mut s);
+    let row = |at: usize| json!({ "index": at, "title": "A", "status": status[at], "text": texts[at] });
+    let book = json!({ "id": BOOK, "status": "paused", "chapter_list": [row(0), row(1), row(2)] });
+    answer(&mut s, "book.get", Ok(book));
+    s
+}
+
+const TEXTS: [&str; 3] = ["/b/Moby.epub, chapter 2.", "/b/Moby.epub, chapter 4.", "/b/Moby.epub, chapter 0."];
+
+#[test]
+fn an_old_book_hears_the_places_of_its_chapters_when_it_is_resumed_finished_or_read_again() {
+    type Press = fn(&mut AppState);
+    let again: Press = |s| reread(s, None, Some(vec![1]));
+    for (what, method, press, last) in [
+        ("resumed", "book.resume", read_book as Press, "waiting"),
+        ("finished", "book.resume", read_book, "done"),
+        ("read again", "book.reread", again, "done"),
+    ] {
+        let mut s = old_book(TEXTS, ["done", "done", last]);
+        press(&mut s);
+        assert_eq!(sent(&s, method)["numbers"], json!([3, 5, 1]), "{what}");
+    }
+}
+
+#[test]
+fn a_book_hears_no_places_when_the_list_has_not_every_chapter_once() {
+    let hears = |mut s: AppState| {
+        reread(&mut s, None, Some(vec![1]));
+        sent(&s, "book.reread").get("numbers").cloned()
+    };
+    let gone = [TEXTS[0], "Undone.", TEXTS[2]];
+    assert_eq!(hears(old_book(gone, ["done", "done", "waiting"])), None);
+    let mut twice = old_book(TEXTS, ["done", "done", "waiting"]);
+    let chapters = &mut twice.book.draft.as_mut().unwrap().chapters;
+    let same = chapters[4].clone();
+    chapters.insert(0, same);
+    assert_eq!(hears(twice), None);
+}
+
+/// The app with this document, of which the book has the chapters `read`, in that order. "X" is a text of its own.
+fn document(list: &[&str], read: &[&str]) -> AppState {
+    let words = |name: &&str| json!(format!("One of {name}.\n\nTwo of {name}.\n\nThree of {name}."));
+    let mut s = app();
+    let d = s.book.draft.as_mut().unwrap();
+    let one = d.chapters[0].clone();
+    let chapter = |name: &&str| {
+        let mut c = serde_json::to_value(&one).unwrap();
+        (c["title"], c["text"], c["include"]) = (json!(name), words(name), json!(false));
+        serde_json::from_value(c).unwrap()
+    };
+    d.chapters = list.iter().map(chapter).collect();
+    d.book_id = Some(BOOK.into());
+    link_book(&mut s);
+    let row = |(at, name)| json!({ "index": at, "title": name, "status": "done", "text": words(name) });
+    let rows: Vec<Value> = read.iter().enumerate().map(row).collect();
+    answer(&mut s, "book.get", Ok(json!({ "id": BOOK, "status": "paused", "chapter_list": rows })));
+    s
+}
+
+#[test]
+fn a_book_hears_where_its_chapters_are_in_the_list_of_now() {
+    type Case = (&'static str, &'static [&'static str], &'static [&'static str], fn(&mut AppState), Value);
+    fn auto(s: &mut AppState, at: usize) {
+        let d = s.book.draft.as_mut().unwrap();
+        let before = d.chapters.clone();
+        let whole = before[at].clone();
+        d.chapters = vec![whole];
+        split(s, 0);
+        let d = s.book.draft.as_mut().unwrap();
+        let mut parts = before.clone();
+        parts.splice(at..=at, std::mem::replace(&mut d.chapters, before));
+        d.auto = Some(("breaks".into(), parts));
+        auto_split(s);
+    }
+    let cases: [Case; 18] = [
+        ("the list is as it was", &["1", "2", "3"], &["3", "1"], |_| {}, json!([3, 1])),
+        ("renames 3", &["1", "2", "3"], &["1", "3"], |s| d(s).chapters[2].title = "New".into(), json!([1, 3])),
+        ("splits 3", &["1", "2", "3"], &["1", "3"], |s| split(s, 2), json!([1, 3])),
+        ("splits 1 and 3", &["1", "2", "3"], &["1", "3"], |s| (split(s, 2), split(s, 0)).1, json!([1, 4])),
+        ("splits 1 twice", &["1", "2"], &["1", "2"], |s| (split(s, 0), split(s, 0)).1, json!([1, 4])),
+        ("splits 1 automatically", &["1", "2"], &["1", "2"], |s| auto(s, 0), json!([1, 3])),
+        ("undoes the split", &["1", "2"], &["1", "2"], |s| (auto(s, 0), undo_split(s)).1, json!([1, 2])),
+        (
+            "splits 1, removes the first part",
+            &["1", "2"],
+            &["1", "2"],
+            |s| (split(s, 0), remove_chapter(s, 0)).1,
+            json!([1, 2]),
+        ),
+        ("joins 1 and 2", &["1", "2", "3"], &["1", "3"], |s| merge_next(s, 0), json!([1, 2])),
+        ("joins 2 and 3, both read", &["1", "2", "3"], &["2", "3"], |s| merge_next(s, 1), json!([2, 2])),
+        ("removes 3", &["1", "2", "3"], &["1", "3"], |s| remove_chapter(s, 2), json!([1, null])),
+        ("removes 1", &["1", "2", "3"], &["1", "3"], |s| remove_chapter(s, 0), json!([null, 2])),
+        (
+            "removes 2 and the unread 1",
+            &["1", "2", "3"],
+            &["2"],
+            |s| (remove_chapter(s, 1), remove_chapter(s, 0)).1,
+            json!([null]),
+        ),
+        ("removes all that is read", &["1", "2"], &["1"], |s| remove_chapter(s, 0), json!([null])),
+        ("has two of one text", &["1", "X", "2", "X", "3"], &["1", "X", "X", "3"], |_| {}, json!([1, 2, 4, 5])),
+        ("has two of one text, one read", &["1", "X", "2", "X"], &["1", "X"], |_| {}, json!([1, null])),
+        ("splits one of two of one text", &["1", "X", "2", "X"], &["1", "X", "X"], |s| split(s, 1), json!([1, 2, 5])),
+        (
+            "has a short chapter in a removed one",
+            &["of", "2", "3"],
+            &["2", "3"],
+            |s| {
+                d(s).chapters[0].text = "of".into();
+                remove_chapter(s, 1);
+            },
+            json!([null, 2]),
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (what, list, read, edit, places) in cases {
+        let mut s = document(list, read);
+        edit(&mut s);
+        d(&mut s).chapters.push(document(&["new"], &[]).book.draft.unwrap().chapters.remove(0));
+        d(&mut s).chapters.last_mut().unwrap().include = true;
+        let again = places.as_array().is_some_and(|all| all.iter().all(|place| !place.is_null()));
+        let again = if again { places.clone() } else { Value::Null };
+        read_book(&mut s);
+        let add = sent(&s, "book.add");
+        let last = json!(d(&mut s).chapters.len());
+        if add["numbers"] != places || add["total"] != last || add["chapters"][0]["number"] != last {
+            wrong.push(format!("{what}: {} is not {places}", add["numbers"]));
+        }
+        for press in ["resume", "reread"] {
+            let mut s = document(list, read);
+            edit(&mut s);
+            if press == "resume" {
+                crate::ui::book::resume(&mut s)
+            } else {
+                reread(&mut s, None, Some(vec![0]))
+            }
+            let numbers = sent(&s, &format!("book.{press}"))["numbers"].clone();
+            if numbers != again {
+                wrong.push(format!("{what}, {press}: {numbers} is not {again}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+fn d(s: &mut AppState) -> &mut Draft {
+    s.book.draft.as_mut().unwrap()
+}
+
+#[test]
+fn an_empty_chapter_that_the_engine_drops_moves_no_other() {
+    let mut s = app();
+    let chapters = &mut s.book.draft.as_mut().unwrap().chapters;
+    chapters.iter_mut().enumerate().for_each(|(i, c)| c.include = i < 3);
+    chapters[1].text = " ".into();
+    read_book(&mut s);
+    begun(&mut s, BOOK);
+    assert_eq!(linked(&s).unwrap().chapter_list.len(), 2);
+    event(&mut s, "book.paused", json!({ "id": BOOK, "status": "paused", "chapters": 2 }));
+    s.book.draft.as_mut().unwrap().chapters[3].include = true;
+    s.book.draft.as_mut().unwrap().chapters[1].include = false;
+    read_book(&mut s);
+    assert_eq!(sent(&s, "book.add")["numbers"], json!([1, 3]));
 }
 
 #[test]
