@@ -279,6 +279,10 @@ block is on disk. `Lanes.width(backend, lang)` says how many blocks to ask for a
   than on its graphics card counts as one on a card. A receiver that answers with `device: "cpu"`, because its card had no
   room for the model, counts as one without a card for that model until it answers otherwise. It tries its card again with
   the first block after 5 minutes.
+- **The host's converter first.** Every block of a trained voice, or of one with the native accent, is still converted on
+  the host, one at a time and in order. While three made blocks in a row wait for that, the host makes no speech of its
+  own, which would only slow the converter down on the same hardware; it does again as soon as fewer wait or no receiver
+  is left. The converter then sets the pace of the whole job: receivers wait once `3 * width` blocks are unused.
 - **Training** stops a model of the host that is still loading for a block another lane has made.
 - Pause, cancel and quitting stop the blocks that are waited for on every lane.
 - Training stays on the host.

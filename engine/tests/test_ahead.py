@@ -768,3 +768,98 @@ def test_a_helper_reads_the_numbers_of_a_dub_as_words(
     real_lanes(helper)
     one(host)
     check_heard(host, helper, alone.heard, stays=blocks > 3)
+
+
+class SharedCard(Host):
+    """The voice model of a host, with a converter that is half as fast beside it. ``made``: its own speech, in s."""
+
+    def __init__(self, work, convert):
+        super().__init__()
+        self.work, self.pace = work, convert
+        self.busy, self.made, self.converted = False, 0.0, 0.0
+        self.turn = None
+
+    async def synthesize(self, seg, lang, ref, p):
+        begun, self.busy = asyncio.get_running_loop().time(), True
+        try:
+            await asyncio.sleep((len(seg) + lanes.FIXED_CHARS) * self.work)
+            return await Say.synthesize(self, seg, lang, ref, p)
+        finally:
+            self.busy = False
+            self.made += asyncio.get_running_loop().time() - begun
+
+    async def convert(self, src, dst, *_args, **_kwargs):
+        left = self.pace * sf.info(src).duration
+        self.converted += left
+        while left > 0:
+            await asyncio.sleep(0.1)
+            left -= 0.05 if self.busy else 0.1
+        sf.write(dst, *sf.read(src))
+
+
+def speak_with(data, clock, host, texts):
+    ctx, choice = Ctx(), accent.Choice("own")
+    segs = [tts.Segment(text, 100) for text in texts]
+    args = (ctx, "job", data, host, "en", "ref.wav", segs, 0.8, "best", "", "", 0.0, host, 1.0, "wav", choice)
+    took = play(clock, lambda: tts._generate(*args))
+    return sf.read(next(d for e, d in ctx.events if e == "tts.done")["path"])[0].tobytes(), took
+
+
+def dub_with(tmp_path, clock, host, texts):
+    segs = [{"start": 0.5 * i, "end": 0.5 * i + 0.4, "text": text} for i, text in enumerate(texts)]
+    out = []
+
+    async def body():
+        args = ("ref.wav", 0.8, "best", host, "", "", 0.0, tmp_path, lambda *_, **__: None, 1.0)
+        out.append(await render.respeak(segs, 60.0, *args, "en", timing="natural", backend=host))
+
+    took = play(clock, body)
+    return out[0][0].tobytes(), took
+
+
+@pytest.mark.parametrize("what", ["book", "speak", "dub"])
+def test_a_host_that_cannot_keep_up_with_converting_leaves_the_speech_to_the_receiver(
+    data, monkeypatch, clock, real_lanes, what
+):
+    monkeypatch.setattr(render, "_trim_clip", lambda y, _sr: y)
+    texts = [f"Sentence number {i} is read aloud. " * (2 + i % 5) for i in range(40)]
+
+    def one(host):
+        if what == "speak":
+            return speak_with(data, clock, host, texts)
+        if what == "dub":
+            return dub_with(data.tmp, clock, host, texts)
+        bid = long_book(data, chapters=6, paragraphs=10)
+        _, took = read(data, bid, clock, host, worker=host)
+        return sound(data, bid), took
+
+    real_lanes()
+    expected, _ = one(SharedCard(0.02, 20))
+    host = SharedCard(0.06, 20)
+    real_lanes(Receiver(0.01))
+    got, took = one(host)
+    assert got == expected
+    assert host.made < 0.05 * took
+    assert took < 1.08 * host.converted
+
+
+@pytest.mark.parametrize("convert", [0.5, 2.0])
+def test_a_host_that_keeps_up_with_converting_goes_on_speaking(data, clock, real_lanes, convert):
+    host = SharedCard(0.05, convert)
+    real_lanes(Receiver(0.05))
+    bid = long_book(data, chapters=8, paragraphs=12)
+    _, took = read(data, bid, clock, host, worker=host)
+    assert host.made > 0.8 * took
+
+
+def test_a_host_speaks_again_once_the_receiver_is_gone(data, clock, real_lanes):
+    real_lanes()
+    alone = SharedCard(0.02, 20)
+    bid = long_book(data)
+    read(data, bid, clock, alone, worker=alone)
+    host = SharedCard(0.02, 20)
+    real_lanes(Helper(0.01, blocks=10))
+    helped = long_book(data)
+    read(data, helped, clock, host, worker=host)
+    assert sound(data, helped) == sound(data, bid)
+    assert host.made > 0

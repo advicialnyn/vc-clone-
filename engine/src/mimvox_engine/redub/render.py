@@ -482,10 +482,14 @@ async def respeak(
             await aio.run_io(track.mix, pos, _fade(y))
             progress("speak", 5 + 90.0 * (i + 1) / n, segment=i, segments=n)
 
+    converts = zs is not None or worker is not None
     try:
+        if converts:
+            LANES.behind.add(todo.full)
         with normox.job():
             await aio.gather_or_cancel(produce(), consume())
     finally:
+        LANES.behind.discard(todo.full)
         for a in asked.values():
             a.task.cancel()
         await asyncio.gather(*(a.task for a in asked.values()), return_exceptions=True)

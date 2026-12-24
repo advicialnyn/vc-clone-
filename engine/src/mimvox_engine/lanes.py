@@ -299,6 +299,7 @@ class Lanes:
         self.host = Host()
         self.receivers: list[Lane] = []  # those turned on, connected or not
         self.listeners: set[Callable[[], None]] = set()  # called on the loop when a width may have changed
+        self.behind: set[Callable[[], bool]] = set()  # each says whether made blocks wait for this computer's converter
         self._open: list[Block] = []  # in the order they were asked for
         self._seq = itertools.count()
         self._asked = 0.0  # when the latest block was
@@ -376,8 +377,10 @@ class Lanes:
         return [lane for lane in self.receivers if lane.usable(backend) and not lane.resting()]
 
     def _host_helps(self, backend: TtsBackend, there: list[Lane]) -> bool:
-        """Not where it would load a model onto the processor that a receiver runs on a card, unless it is known to be
-        as quick there."""
+        """Not while blocks wait for its converter, which its own speech would only hold up. Nor where it would load a
+        model onto the processor that a receiver runs on a card, unless it is known to be as quick there."""
+        if there and any(behind() for behind in self.behind):
+            return False
         cards = [lane for lane in there if lane.on_card(backend)]
         if self.host.on_card(backend) or not cards:
             return True

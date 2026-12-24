@@ -2271,10 +2271,11 @@ async def _run(ctx: Context, job: str, data: config.DataDir, bid: str, vs: dict[
                     if unsaid:
                         ctx.emit("book.progress", _progress(book, state, unsaid.pop(0)), job=job)
 
+        converts = any(lv.zs is not None or lv.v.worker is not None for lv in lives.values())
         attempt, audio_at_failure = 0, 0.0
         with normox.job():
             while True:
-                ahead = Ahead(lanes)
+                ahead = Ahead(lanes, converts)
                 unsaid.clear()
                 try:
                     await aio.gather_or_cancel(produce(), consume())

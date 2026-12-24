@@ -794,7 +794,9 @@ async def _generate(
         turn = zs.turn if zs is not None else None
         chunks: list[np.ndarray | None] = [None] * len(segs)
         spoken = [0] * len(segs)
-        ahead: Ahead[tuple[int, str]] = Ahead(lambda: LANES.width(backend, lang))
+        ahead: Ahead[tuple[int, str]] = Ahead(
+            lambda: LANES.width(backend, lang), converts=zs is not None or worker is not None
+        )
         first_chunk_at: list[float] = []
         ready_at: list[float] = []
 
