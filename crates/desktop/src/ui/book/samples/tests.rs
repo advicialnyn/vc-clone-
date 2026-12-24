@@ -367,7 +367,7 @@ fn stop_ends_a_sample_and_one_cut_off_waits_again() {
     let saved = books::tests::save(&mut s.queue, &folder);
     let line = &saved["items"][0];
     assert_eq!((&line["kind"], &line["about"]["role"]), (&json!("role"), &json!("narrator")));
-    books::tests::by_the_released_version(&folder, |_| ());
+    store::by_the_released_version(&folder, |_| ());
     let back = books::tests::load(&folder);
     assert_eq!((back.items[0].status, &back.items[0].params), (Waiting, &s.queue.items[0].params));
     on_engine(&mut s, &EngineMsg::Exited { code: None, stderr_tail: String::new() });

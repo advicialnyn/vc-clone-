@@ -623,7 +623,7 @@ fn an_older_reader_keeps_a_training_as_it_is() {
     assert_eq!((&line["id"], &line["params"]), (&json!(1), &json!({ "voice_id": "anna" })));
     let folder = store::Folder::new("train-released");
     folder.write(&saved.to_string());
-    queue::books::tests::by_the_released_version(&folder, |_| ());
+    store::by_the_released_version(&folder, |_| ());
     let q = queue::books::tests::load(&folder);
     assert_eq!(q.items, s.queue.items);
 }

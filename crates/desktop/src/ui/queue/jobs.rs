@@ -472,8 +472,8 @@ pub fn resume(s: &mut AppState, id: u64) {
 
 #[cfg(test)]
 pub(in crate::ui) mod tests {
-    use super::super::books::tests::{book, by_the_released_version, load, names, save};
-    use super::super::{MAX_STARTS, store, tests::new};
+    use super::super::books::tests::{book, load, names, save};
+    use super::super::{MAX_STARTS, store, store::by_the_released_version, tests::new};
     use super::*;
     use std::collections::HashSet;
     use std::path::Path;
@@ -547,11 +547,11 @@ pub(in crate::ui) mod tests {
 
     #[test]
     fn the_released_version_keeps_the_jobs_and_their_places() {
-        type Change = fn(&mut Vec<Value>);
+        type Change = fn(&mut QueueState);
         let changes: [(Change, &[&str]); 3] = [
             (|_| (), &["a", "B", "c", "D", "E"]),
-            (|own| drop(own.remove(0)), &["B", "c", "D", "E"]),
-            (|own| own.clear(), &["B", "D", "E"]),
+            (|q| q.remove(1), &["B", "c", "D", "E"]),
+            (|q| q.items.retain(|i| i.kind != Kind::Speak), &["B", "D", "E"]),
         ];
         for (change, after) in changes {
             let folder = store::Folder::new("job-released");
@@ -567,7 +567,7 @@ pub(in crate::ui) mod tests {
     fn a_repeated_id_is_given_to_one_item_only() {
         let folder = store::Folder::new("job-twice");
         save(&mut mixed(), &folder);
-        by_the_released_version(&folder, |own| own[1]["id"] = json!(5));
+        by_the_released_version(&folder, |q| q.items.iter_mut().find(|i| i.text == "c").unwrap().id = 5);
         let text = folder.path().read_to_string().unwrap().replace(r#""id":4"#, r#""id":2"#);
         folder.write(&text);
         let q = load(&folder);

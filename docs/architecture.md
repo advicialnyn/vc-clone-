@@ -289,6 +289,10 @@ engine reads the book again. A `book.add` that waits behind a re-read is held by
 several items of one book are open, an event of the book belongs to the one that runs. `numbers` keeps the numbers the
 chapter list gave to the chapters to read again, or to the new ones.
 
+A `book.reread` or `book.add` is saved with the `kind` `book_more` until the engine has taken it, whatever other items
+its book has, and with `book` from then on. So an app that knows only `book`, and expects one item for each book, sees
+the one that reads it, and writes the others back unchanged.
+
 A book added while a role's voice is still to be made keeps the id of the item that makes it (`awaits`), and gets the
 voice when that item is done. At its turn the book takes the voice that the user picked for the role since
 (`Cast::picked`), or else that one; with neither it fails. Such a book is saved with a `kind` of its own, `book_voices`:

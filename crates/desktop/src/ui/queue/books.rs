@@ -89,6 +89,21 @@ enum BookKind {
     /// A kind of its own: version 0.13 would read the book in the wrong voices.
     #[serde(rename = "book_voices")]
     AwaitsVoices,
+    /// A kind of its own too: an app that knows one item for each book gives this one the events of the other.
+    #[serde(rename = "book_more")]
+    More,
+}
+
+impl BookKind {
+    fn of(item: &Item, book: &Book) -> BookKind {
+        if !book.awaits.is_empty() {
+            BookKind::AwaitsVoices
+        } else if item.asks_for_more() {
+            BookKind::More
+        } else {
+            BookKind::Book
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -142,7 +157,7 @@ impl Line {
         let (book, i) = (item.book.clone()?, item.clone());
         Some(Line {
             id: i.id,
-            kind: if book.awaits.is_empty() { BookKind::Book } else { BookKind::AwaitsVoices },
+            kind: BookKind::of(item, &book),
             status: i.status,
             added: i.added,
             after: Some(after.unwrap_or(0)),
@@ -281,6 +296,11 @@ impl Item {
         self.book.as_ref().is_some_and(|b| b.step == step && !b.begun)
     }
 
+    /// The engine has not taken its request to read chapters again or new ones.
+    fn asks_for_more(&self) -> bool {
+        self.unbegun(Step::Add) || self.unbegun(Step::Reread)
+    }
+
     /// It ended before its chapters were read, and only Try again or a new request for them brings them back.
     fn left_unread(&self, new: &NewBook) -> bool {
         let asked_anew = match new.step {
@@ -288,8 +308,7 @@ impl Item {
             Step::Reread => self.unbegun(Step::Reread) && self.params["chapters"] == new.params["chapters"],
             Step::Start | Step::Resume => false,
         };
-        let more = self.unbegun(Step::Add) || self.unbegun(Step::Reread);
-        more && matches!(self.status, Status::Failed | Status::Stopped) && !asked_anew
+        self.asks_for_more() && matches!(self.status, Status::Failed | Status::Stopped) && !asked_anew
     }
 
     fn is_book(&self, id: Option<&str>, source: Option<&Path>) -> bool {
@@ -532,7 +551,7 @@ impl QueueState {
 
 #[cfg(test)]
 pub(in crate::ui) mod tests {
-    use super::super::{MAX_STARTS, store, tests::new};
+    use super::super::{MAX_STARTS, store, store::by_the_released_version, tests::new};
     use super::*;
     use crate::engine::path::FullPath;
     use serde_json::json;
@@ -652,31 +671,14 @@ pub(in crate::ui) mod tests {
         assert_eq!(names(&load(&folder)), ["D", "E", "a", "B", "c"]);
     }
 
-    /// What the released version makes of the file: it keeps the books as they are, after its own items.
-    pub(in crate::ui) fn by_the_released_version(folder: &store::Folder, change: impl Fn(&mut Vec<Value>)) {
-        let mut saved: Value = serde_json::from_str(&folder.path().read_to_string().unwrap()).unwrap();
-        let items = saved["items"].as_array_mut().unwrap();
-        let (mut own, books): (Vec<_>, Vec<_>) = items.drain(..).partition(|i| i["kind"] == "speak");
-        change(&mut own);
-        own.extend(books);
-        saved["items"] = json!(own);
-        saved["next_id"] = json!(6 + own.len());
-        folder.write(&saved.to_string());
-    }
-
     #[test]
     fn a_book_keeps_its_turn_after_the_released_version_had_the_file() {
-        type Change = fn(&mut Vec<Value>);
-        let new_text = |own: &mut Vec<Value>| {
-            let mut last = own.last().unwrap().clone();
-            (last["id"], last["text"], last["added"]) = (json!(6), json!("f"), json!(6.0));
-            own.push(last);
-        };
+        type Change = fn(&mut QueueState);
         let changes: [(Change, &[&str]); 4] = [
             (|_| (), &["a", "B", "c", "D", "E"]),
-            (new_text, &["a", "B", "c", "D", "E", "f"]),
-            (|own| drop(own.remove(0)), &["B", "c", "D", "E"]),
-            (|own| own.clear(), &["B", "D", "E"]),
+            (|q| _ = q.add(new("f"), 6.0), &["a", "B", "c", "D", "E", "f"]),
+            (|q| q.remove(1), &["B", "c", "D", "E"]),
+            (|q| q.keep(|i| i.kind != Kind::Speak), &["B", "D", "E"]),
         ];
         for (change, after) in changes {
             let folder = store::Folder::new("book-released");
@@ -692,7 +694,7 @@ pub(in crate::ui) mod tests {
     fn a_repeated_id_is_given_to_one_item_only() {
         let folder = store::Folder::new("book-twice");
         save(&mut mixed(), &folder);
-        by_the_released_version(&folder, |own| own[1]["id"] = json!(4));
+        by_the_released_version(&folder, |q| q.items[2].id = 4);
         let text = folder.path().read_to_string().unwrap().replace(r#""id":5"#, r#""id":2"#);
         folder.write(&text);
         let q = load(&folder);
@@ -885,5 +887,66 @@ pub(in crate::ui) mod tests {
         let resumed = NewBook { step: Step::Resume, id: Some("b-1".into()), chapters: None, ..book("B") };
         assert_eq!(q.put_book(resumed, 7.0), 6, "a paused one stays the same item");
         assert_eq!(q.first_waiting(), Some(6), "and runs next");
+    }
+
+    /// Two rows of the book `b-1`: the one that reads it, and one that reads more of it.
+    fn two_rows(first: (Step, bool, Status), second: (Step, Status)) -> QueueState {
+        let mut q = QueueState::default();
+        let row = |step| NewBook { step, id: Some("b-1".into()), ..book("B") };
+        let a = q.put_book(row(first.0), 1.0);
+        let b = q.put_book(NewBook { params: json!({ "chapters": [5] }), ..row(second.0) }, 2.0);
+        q.change_book(a, |b| b.begun = first.1);
+        q.change(a, |i| i.status = first.2);
+        q.change(b, |i| i.status = second.1);
+        q
+    }
+
+    #[test]
+    fn of_two_rows_of_a_book_the_released_version_sees_the_one_that_reads_it() {
+        use Status::*;
+        let readers = [
+            (Step::Resume, false, Waiting),
+            (Step::Resume, false, Running),
+            (Step::Start, true, Running),
+            (Step::Start, true, Paused),
+            (Step::Reread, true, Running),
+            (Step::Reread, true, Paused),
+            (Step::Add, true, Paused),
+        ];
+        for first in readers {
+            for step in [Step::Reread, Step::Add] {
+                for status in [Waiting, Paused, Stopped, Failed] {
+                    let case = format!("{first:?} {step:?} {status:?}");
+                    let folder = store::Folder::new("book-two");
+                    let mut q = two_rows(first, (step, status));
+                    assert_eq!(q.items.len(), 2, "{case}");
+                    let saved = save(&mut q, &folder);
+                    let kinds = |i: usize| saved["items"][i]["kind"].as_str().unwrap();
+                    assert_eq!((kinds(0), kinds(1)), ("book", "book_more"), "{case}");
+                    let there = by_the_released_version(&folder, |q| q.items[0].status = Done);
+                    assert_eq!((there.items.len(), there.items[0].id, there.kept.len()), (1, 1, 1), "{case}");
+                    let back = load(&folder);
+                    assert_eq!((back.items[0].status, back.items.len()), (Done, 2), "{case}");
+                    let more = &back.items[1];
+                    assert_eq!((more.id, more.status, &more.params), (2, status, &q.items[1].params), "{case}");
+                    assert!(back.chapters(more).is_some(), "{case}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_row_that_reads_more_is_the_books_own_once_the_engine_took_it() {
+        let folder = store::Folder::new("book-took");
+        let mut q = two_rows((Step::Start, true, Status::Paused), (Step::Reread, Status::Waiting));
+        q.put_book(NewBook { step: Step::Add, id: Some("b-1".into()), ..book("B") }, 3.0);
+        let kinds = |q: &mut QueueState| -> Vec<String> {
+            let saved = save(q, &folder);
+            saved["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap().to_owned()).collect()
+        };
+        assert_eq!(kinds(&mut q).iter().filter(|k| *k == "book").count(), 0, "{:?}", q.items);
+        q.started(2);
+        q.book_begun(2, "b-1");
+        assert_eq!(kinds(&mut q), ["book_more", "book"]);
     }
 }

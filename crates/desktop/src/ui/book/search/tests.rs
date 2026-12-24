@@ -204,7 +204,7 @@ fn a_search_comes_back_with_its_text_and_one_cut_off_waits_again() {
         (&json!("cast"), &json!(FIND), &json!(false))
     );
     assert!(line["params"].get("chapters").is_none() && line["text"].as_str().unwrap().starts_with("queue-books/"));
-    books::tests::by_the_released_version(&folder, |_| ());
+    store::by_the_released_version(&folder, |_| ());
     let mut t = app();
     t.queue = books::tests::load(&folder);
     assert_eq!(states(&t), [("Moby", Waiting)]);

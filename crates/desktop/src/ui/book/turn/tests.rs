@@ -1409,7 +1409,7 @@ fn a_restart_keeps_the_chapters_to_read_again_with_their_paused_book() {
         |q: &queue::QueueState| q.items.iter().map(|i| (i.status, i.book.as_ref().unwrap().step)).collect::<Vec<_>>();
     assert_eq!(of(&q), [(Status::Paused, Step::Resume), (Status::Paused, Step::Reread)]);
     let line: Value = serde_json::to_value(q.file()).unwrap();
-    assert_eq!((&line["items"][1]["kind"], &line["items"][1]["method"]), (&json!("book"), &json!("book.reread")));
+    assert_eq!((&line["items"][1]["kind"], &line["items"][1]["method"]), (&json!("book_more"), &json!("book.reread")));
 }
 
 #[test]

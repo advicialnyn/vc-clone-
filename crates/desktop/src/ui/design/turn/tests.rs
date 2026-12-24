@@ -265,7 +265,7 @@ fn takes_come_back_after_a_restart_and_one_cut_off_waits_again() {
     let file = books::tests::save(&mut s.queue, &folder);
     let line = &file["items"][0];
     assert_eq!((&line["kind"], &line["method"], &line["title"]), (&json!("design"), &json!(MAKE), &json!(FIRST)));
-    books::tests::by_the_released_version(&folder, |_| ());
+    store::by_the_released_version(&folder, |_| ());
     let back = books::tests::load(&folder);
     let seen: Vec<_> = back.items.iter().map(|i| (i.kind, i.status, i.params.clone())).collect();
     let was: Vec<_> = s.queue.items.iter().map(|i| (Kind::Design, Waiting, i.params.clone())).collect();
