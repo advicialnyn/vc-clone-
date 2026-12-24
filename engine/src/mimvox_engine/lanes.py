@@ -402,9 +402,14 @@ class Lanes:
                 self._withdraw(block.queued)
             if not self._open:
                 self._stop_measuring()
-                for lane in self.receivers:
-                    lane.work_over()
+                self.work_over()
             self._schedule()
+
+    def work_over(self) -> None:
+        """Made blocks that wait for the converter are work too, although none is asked for meanwhile."""
+        if not self._open and not self.behind:
+            for lane in self.receivers:
+                lane.work_over()
 
     def _stop_measuring(self) -> None:
         """The work is over, so no lane goes on only to be measured."""

@@ -85,3 +85,4 @@ class Ahead[T]:
             for b in self._blocks:
                 b.cancel()
             await asyncio.gather(*self._blocks, return_exceptions=True)
+            LANES.work_over()

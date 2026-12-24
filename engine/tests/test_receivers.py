@@ -873,6 +873,27 @@ def test_a_voice_that_is_not_needed_any_more_is_not_sent_on(run, tmp_path):
     assert [m["op"] for m in log(tmp_path) if "op" in m][-2:] == ["cancel", "quit"]
 
 
+def test_a_voice_is_sent_on_while_all_that_was_asked_for_waits_for_the_converter(run, tmp_path):
+    (tmp_path / "converts").write_text("ready", encoding="utf-8")
+    (tmp_path / "hold").touch()
+
+    async def body(ctx, where):
+        await receivers.receivers_add(ctx, {"address": LINE})
+        await ctx.until(connected)
+
+        def none_waits():
+            return False
+
+        where.behind.add(none_waits)
+        await two(where, tmp_path, "One.", Converter())
+        assert where.receivers[0]._sending
+        where.behind.discard(none_waits)
+        where.work_over()
+        await ctx.until(converting("ready"))
+
+    run(body)
+
+
 def test_a_second_card_of_this_computer_always_gets_the_voices(tmp_path):
     lane = receivers.Receiver(receivers.Saved("1", "mimvox-card://1", trained_voices=False), tmp_path)
     assert lane.gets_voices()
