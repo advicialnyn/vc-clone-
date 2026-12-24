@@ -81,6 +81,9 @@ class TtsBackend(abc.ABC):
     async def load(self, runtime: dict[str, Any]) -> None:  # noqa: B027 - optional hook, a no-op by default
         """Called at start-up and after a training gives the GPU back."""
 
+    def pause(self) -> None:  # noqa: B027
+        """Refuse new work until ``load``; ``release`` follows."""
+
     async def release(self) -> None:  # noqa: B027
         """Free the GPU and host RAM before a training takes the GPU."""
 

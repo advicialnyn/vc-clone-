@@ -539,6 +539,12 @@ def check_backend_ready(backend: backends.TtsBackend) -> None:
     _check_state(backend.status())
 
 
+def check_card_free(backend: backends.TtsBackend) -> None:
+    """Refuses while a training has the model out; one that loads is waited for."""
+    if backend.status() == "paused":
+        _check_state("paused")
+
+
 def check_models_settled() -> None:
     """Refuses while the models load or a training has them out; one not installed is no obstacle."""
     states = models_status().values()
@@ -573,6 +579,7 @@ async def text_stress(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     if len(text) > 200_000:
         raise EngineError("bad_request", "text.stress takes at most 200,000 characters at a time")
     HOLOS.check_allowed()
+    check_card_free(HOLOS)
     if not HOLOS.available():
         raise EngineError("not_ready", t("tts.ukrainian_not_installed"))
     res = await HOLOS.stress(text)
@@ -628,7 +635,9 @@ async def tts_generate(ctx: Context, params: dict[str, Any]) -> dict[str, Any]:
     segs = segment_text(said, backend.count_tokens, supported=backend.marks)
     if not segs:
         raise EngineError("bad_request", t("tts.nothing_to_say"))
-    # (no await between the busy check in start_exclusive and taking the slot: the loop makes it atomic)
+    # (no await between these checks and taking the slot: the loop makes it atomic)
+    if not is_busy():
+        check_card_free(backend)
     about = {
         "kind": "speak",
         "voice_id": voice_id,
@@ -1104,6 +1113,8 @@ async def release_gpu(ctx: Context) -> None:
     """Unload the speech models and stop the worker processes for training, after :func:`check_releasable`. The
     models report ``paused``, also after a release cut short, until :func:`load_models` starts; ``tts.generate`` answers
     ``not_ready`` until it finishes."""
+    for b in backends.all_backends():  # before the first await: a request meanwhile would load a model again
+        b.pause()
     _set_status(ctx, tts="paused", rvc="paused")
     await LANES.stop_loading()
     for b in backends.all_backends():

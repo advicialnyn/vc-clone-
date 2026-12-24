@@ -16,7 +16,7 @@ import pytest
 import soundfile as sf
 from mimvox_engine import aio, book, config, design, i18n, server, speech, tts, videoexport, watermark
 from mimvox_engine import cast as casting
-from mimvox_engine.backends import omnivoice
+from mimvox_engine.backends import clone, holos, omnivoice
 from mimvox_engine.dataset import media_ref
 from mimvox_engine.redub import handlers as redub
 from mimvox_engine.redub import tracks
@@ -843,6 +843,229 @@ def test_a_training_taken_while_a_book_is_checked_refuses_the_book(root, reloadi
     refused, projects = asyncio.run(run())
     assert (refused.code, refused.reason) == ("not_ready", "paused")
     assert projects == (0 if ask is start_book else 1)
+
+
+class Second:
+    """A model that loads on its first use, beside OmniVoice."""
+
+    def __init__(self):
+        super().__init__()
+        self._status, self.loads = "idle", 0
+
+    async def _ensure_loaded(self):
+        self.loads += 1
+        self._status = "ready"
+
+
+class Clone(Second, clone.WorkerBackend):
+    def __init__(self):
+        clone.WorkerBackend.__init__(self, "zonos", "ZONOS3-Mini", frozenset({"en"}), (), False)
+        self._status, self.loads = "idle", 0
+
+    def installed(self, runtime, honour_off=True):
+        return True
+
+
+class Holos(Second, holos.HolosBackend):
+    languages = frozenset({"en"})
+
+
+@pytest.fixture(params=[Clone, Holos])
+def beside(request, reloading, monkeypatch):
+    """An engine with a second speech model, which reads; OmniVoice leaves the card once ``left`` is set."""
+    monkeypatch.setattr(holos, "installed", lambda _runtime: True)
+
+    def make_engine():
+        srv, omni = reloading()
+        second = request.param()
+        srv.leaving, srv.left = asyncio.Event(), asyncio.Event()
+
+        async def leave():
+            srv.leaving.set()
+            await srv.left.wait()
+
+        omni.hold = leave
+        srv.go.set()
+        monkeypatch.setattr(tts.backends, "all_backends", lambda: [omni, second])
+        monkeypatch.setattr(tts, "speech_language", lambda _params: ("en", second))
+        return srv, omni, second
+
+    return make_engine
+
+
+def book_in_one_voice(srv):
+    return start_book(srv, {})
+
+
+def book_with_a_man(srv):
+    return start_book(srv, {"voices": {"men": "v"}})
+
+
+@pytest.mark.parametrize("ask", [book_with_a_man, ask_for_a_text], ids=["book", "text"])
+@pytest.mark.parametrize("sent", ["with the training", "once paused"])
+def test_a_training_keeps_every_speech_model_away(root, beside, trainable, monkeypatch, sent, ask):
+    async def run():
+        srv, _omni, second = beside()
+        allowed = book.voices.check_commercial
+        train = []
+
+        async def training_starts():
+            if not train:
+                train.append(asyncio.ensure_future(trainable(srv)))
+                await asyncio.wait_for(srv.leaving.wait(), 10)
+
+        async def then_the_training(*args):  # after the check of the model, before the generation slot is taken
+            await allowed(*args)
+            await training_starts()
+
+        if sent == "once paused":
+            await training_starts()
+        else:
+            monkeypatch.setattr(book.voices, "check_commercial", then_the_training)
+        try:
+            with pytest.raises(EngineError) as refused:
+                await ask(srv)
+            during = second.status(), tts.is_busy(), await model_events(srv)
+        finally:
+            srv.left.set()
+            await train[0]
+            await srv.end()
+            await reloaded()
+        after = second.status(), tts.models_status()["tts"]
+        assert (await ask(srv))["job"]
+        await srv.end()
+        return refused.value, during, after
+
+    refused, during, after = asyncio.run(run())
+    assert (refused.code, refused.reason) == ("not_ready", "paused")
+    assert during == ("paused", False, ["paused"])
+    assert after == ("idle", "ready")
+
+
+@pytest.mark.parametrize("before", ["idle", "ready", "missing"])
+@pytest.mark.parametrize("how", ["finished", "cancelled", "closing"])
+@pytest.mark.parametrize("use", [train_with, search_with])
+def test_every_speech_model_is_taken_away_and_given_back(root, beside, monkeypatch, use, how, before):
+    async def run():
+        srv, omni, second = beside()
+        second._status = before
+        if before == "missing":
+            monkeypatch.setattr(second, "installed", lambda *_args: False, raising=False)
+            monkeypatch.setattr(holos, "installed", lambda _runtime: False)
+        task = asyncio.ensure_future(use(srv))
+        await asyncio.wait_for(srv.leaving.wait(), 10)
+        during = second.status()
+        if how == "closing":
+            monkeypatch.setattr(aio, "_closing", [True])
+        if how == "finished":
+            srv.left.set()
+        else:
+            task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+        await reloaded()
+        return during, second.status(), second.loads, omni.status()
+
+    monkeypatch.setattr(tts, "_ACTIVE", ["mine" if use is search_with else None])
+    during, after, loads, omni = asyncio.run(run())
+    away = "missing" if before == "missing" else "paused"
+    assert during == away and loads == 0
+    if how == "closing":
+        assert (after, omni) == (away, "paused")
+    else:
+        assert (after, omni) == ("missing" if before == "missing" else "idle", "ready")
+
+
+@pytest.mark.parametrize("ask", [book_in_one_voice, ask_for_a_text], ids=["book", "text"])
+def test_a_model_that_starts_to_load_during_the_checks_is_waited_for(root, beside, monkeypatch, ask):
+    async def run():
+        srv, _omni, second = beside()
+        allowed = book.voices.check_commercial
+
+        async def then_a_load(*args):
+            await allowed(*args)
+            second._status = "loading"
+
+        monkeypatch.setattr(book.voices, "check_commercial", then_a_load)
+        monkeypatch.setattr(book, "_run", nothing)
+        job = (await ask(srv))["job"]
+        await srv.end()
+        return job
+
+    assert asyncio.run(run())
+
+
+class RealHolos(holos.HolosBackend):
+    """Its worker answers a load once ``go`` is set."""
+
+    def __init__(self):
+        super().__init__()
+        self._status = "idle"
+        self.asked, self.go, self.fails = asyncio.Event(), asyncio.Event(), False
+
+    async def _call(self, _op, _params, timeout=None):
+        self.asked.set()
+        await self.go.wait()
+        if self.fails:
+            raise EngineError("internal", "It stopped.")
+        return {}
+
+
+class RealClone(clone.WorkerBackend):
+    _call = RealHolos._call
+
+    def __init__(self):
+        super().__init__("zonos", "ZONOS3-Mini", frozenset({"en"}), (), False)
+        self._status = "idle"
+        self.asked, self.go, self.fails = asyncio.Event(), asyncio.Event(), False
+
+
+@pytest.mark.parametrize("make_model", [RealHolos, RealClone])
+@pytest.mark.parametrize("paused", [False, True])
+@pytest.mark.parametrize("how", ["finished", "failed", "cancelled"])
+def test_a_load_that_ends_leaves_the_state_true(monkeypatch, make_model, paused, how):
+    monkeypatch.setattr(holos, "installed", lambda _runtime: True)
+
+    async def run():
+        model = make_model()
+        load = asyncio.ensure_future(model.prepare())
+        await asyncio.wait_for(model.asked.wait(), 10)
+        if paused:
+            model.pause()
+        model.fails = how == "failed"
+        if how == "cancelled":
+            load.cancel()
+        model.go.set()
+        await asyncio.wait({load})
+        return model.status()
+
+    assert asyncio.run(run()) == ("paused" if paused else "ready" if how == "finished" else "idle")
+
+
+def test_word_stress_says_that_a_voice_trains(monkeypatch):
+    model = holos.HolosBackend()
+    model._status = "paused"
+    monkeypatch.setattr(tts, "HOLOS", model)
+    with pytest.raises(EngineError) as refused:
+        asyncio.run(tts.text_stress(None, {"text": "Замок"}))
+    assert (refused.value.code, refused.value.reason) == ("not_ready", "paused")
+
+
+@pytest.mark.parametrize("beside", [Clone], indirect=True)
+def test_the_speech_state_is_paused_without_omnivoice_too(root, beside):
+    async def run():
+        srv, omni, _second = beside()
+        omni._absent, omni._status = True, "missing"
+        omni.load = omni.release = nothing
+        assert tts.models_status()["tts"] == "ready"
+        async with tts.gpu_released(srv):
+            during = tts.models_status()["tts"]
+        await reloaded()
+        return during, tts.models_status()["tts"], await model_events(srv)
+
+    during, after, events = asyncio.run(run())
+    assert (during, after) == ("paused", "ready")
+    assert events[0] == "paused" and events[-1] == "ready"
 
 
 @pytest.mark.parametrize("use", [train_with, search_with])

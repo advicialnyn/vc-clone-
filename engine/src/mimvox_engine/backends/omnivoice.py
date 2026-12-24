@@ -298,10 +298,13 @@ class OmniVoiceBackend(TtsBackend):
                 t("worker.oom.neither", label="OmniVoice"),
             ) from exc
 
-    async def release(self) -> None:
-        """Ending the worker frees its VRAM and host RAM at once."""
+    def pause(self) -> None:
         self._paused = True
         self.set_status("paused")
+
+    async def release(self) -> None:
+        """Ending the worker frees its VRAM and host RAM at once."""
+        self.pause()
         self._warm.clear()
         if self._client is not None:
             await self._client.stop()
