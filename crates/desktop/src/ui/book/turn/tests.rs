@@ -3,6 +3,7 @@ use crate::engine::protocol::{EngineError, Event};
 use crate::ui::queue::{store, tests::new as text};
 
 mod pairs;
+mod places;
 
 pub(in crate::ui::book) const BOOK: &str = "moby-1";
 

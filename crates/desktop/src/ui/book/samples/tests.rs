@@ -394,7 +394,10 @@ fn a_book_whose_voice_was_interrupted_is_read_after_both_are_tried_again() {
     answer(&mut s, "voices.import", Ok(info("new", "narrator")));
     queue::retry(&mut s, 2);
     queue::pump(&mut s);
-    assert_eq!(sent(&s, "book.start")["voice_id"], "new");
+    let start = sent(&s, "book.start");
+    assert_eq!(start["voice_id"], "new");
+    let chapters = s.book.draft.as_ref().unwrap().chapters.len();
+    assert_eq!((&start["chapters"][1]["number"], &start["total"]), (&json!(3), &json!(chapters)));
 }
 
 #[test]
