@@ -110,6 +110,7 @@ pub(super) fn answered(s: &mut AppState, result: Result<Take, (crate::engine::pr
             took(s, clip);
         }
         Err((e, why)) => match running {
+            Some(item) if s.design.cancelling => s.queue.stopped(item.id),
             Some(item) if jobs::not_made(s, item.id, &e, why.clone()) => s.design.error = Some(why),
             Some(_) => {}
             None if e.code == "cancelled" => {}

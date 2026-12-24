@@ -195,7 +195,7 @@
   "language.choose": "Dil",
   "language.system": "Sistem dili",
   "settings.awake": "Bilgisayarı uyanık tut",
-  "settings.awake_detail": "Konuşma oluştururken, kitap okurken, Düzenleme sekmesinde çalışırken veya ses eğitirken uyku modunu engelle. Ekran yine de kapanabilir.",
+  "settings.awake_detail": "Konuşma oluştururken, kitap okurken, Düzenleme veya Tasarım sekmesinde çalışırken veya ses eğitirken uyku modunu engelle. Ekran yine de kapanabilir.",
   "settings.general": "Genel",
   "settings.autoplay": "Sonuçları oluştukça oynat",
   "settings.autoplay_detail": "Kapalıyken sonuçlar sessizce oluşturulur ve siz Oynat'a basana kadar bekler.",

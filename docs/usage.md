@@ -971,8 +971,8 @@ without a GPU.
 
 While a voice trains, the GPU belongs to training: Edit and Speak make nothing (the status button says *Training ·
 speech paused*). Texts you add in Speak, jobs you add in Edit and trainings of other voices wait in
-[the queue](#the-queue) until the training pauses or ends. You can still use the other screens. When training finishes, the speech models reload (about half a
-minute) and the voice is marked *Trained*. Press **Go to Speak**.
+[the queue](#the-queue) until the training pauses or ends. You can still use the other screens. When training finishes,
+the speech models reload (about half a minute) and the voice is marked *Trained*. Press **Go to Speak**.
 
 ### Pause and resume
 
@@ -1294,6 +1294,9 @@ job is added: open another file and add that one too.
   **Try again** splits the recording again.
 - **Clear finished** leaves rows whose lines or tracks still wait for you. **Remove** on such a row asks first, because
   the lines or tracks are lost with it. Its tracks leave the disk with the next split.
+- **The lines of a recording** are saved in the queue's file in [your data folder](#10-your-data-folder) as long as their
+  row is in the list, so that they are still there after a restart. To delete them, press **Remove** on the row, or
+  **Clear finished** once a result was made of them.
 - **Stop** in the queue and **Cancel** in Edit do the same. An Edit job cannot be paused: after **Try again** it is made
   from its beginning.
 - **When something is gone**, such as the file, the voice or a module, the job fails, its row says what to do, and the
@@ -1350,7 +1353,7 @@ old item.
 While an item is being made, the computer does not go to sleep, so a long queue can work overnight; the screen can still
 turn off. The queue does not keep the computer awake while it is paused or only waits for other work. The switch for this
 is **Keep the computer awake** in **Settings** > **General**, on by default. It also covers a book that is read, a job in
-Edit and a voice that trains.
+Edit, a take in Design and a voice that trains.
 
 #### Listening to the queue
 
@@ -1980,7 +1983,8 @@ Everything the app makes lives in one folder (the one you chose during setup; se
   logs/engine.log                the engine log
   tmp/                           scratch files, emptied at every engine start (tmp/setup: setup's own)
   cache/uv/                      the Python package cache setup installs from (safe to delete; a move leaves it behind)
-  queue.json                     the queue: its items with their texts and settings, and whether it is paused
+  queue.json                     the queue: its items with their texts and settings, the lines of Edit jobs (what is said in
+                                 your recordings) until their rows are removed, and whether it is paused
   queue-books/                   the texts of the books, and of the searches for speakers, that wait in the queue
   queue.unreadable.json          a queue file the app could not read, kept aside
   settings.json                  your app settings (microphone, last choices, "Save as" format, "Remove background music",

@@ -314,3 +314,18 @@ fn the_row_of_a_take_that_gave_way_to_newer_ones_says_so() {
     hear(&mut s, EngineMsg::Response { id: at as u64 + 1, result: Ok(json!({ "takes": [] })) });
     assert!(said(&s).contains(&t("queue.take_deleted")), "{}", said(&s));
 }
+
+#[test]
+fn a_take_cancelled_before_the_engine_refused_it_is_not_made_later() {
+    let not_ready =
+        |reason: &str| EngineError { reason: Some(reason.into()), ..EngineError::new("not_ready", "Later.") };
+    for e in [EngineError::new("busy", "x"), not_ready("loading"), not_ready("paused")] {
+        let mut s = app();
+        generate(&mut s);
+        super::super::cancel(&mut s);
+        answer(&mut s, Err(e.clone()));
+        hear(&mut s, EngineMsg::Event(Event { event: "models".into(), job: None, data: json!({}) }));
+        assert_eq!((states(&s)[0].1, asked(&s).len(), generating(&s)), (Stopped, 1, false), "{e:?}");
+        assert_eq!((s.design.error.clone(), s.design.cancelling), (None, false));
+    }
+}

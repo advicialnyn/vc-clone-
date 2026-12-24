@@ -292,6 +292,9 @@ pub(super) fn failed(s: &mut AppState, why: String) {
 
 pub(super) fn not_started(s: &mut AppState, e: &crate::engine::protocol::EngineError) {
     let item = s.train.item;
+    if s.train.stopping {
+        s.train.note = None;
+    }
     if e.code == "paused" {
         finish_run(&mut s.train, Phase::Idle);
         if let Some(id) = item.filter(|id| s.queue.running() == Some(*id)) {

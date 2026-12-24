@@ -192,7 +192,7 @@
   "language.choose": "언어",
   "language.system": "시스템 언어",
   "settings.awake": "절전 모드 방지",
-  "settings.awake_detail": "음성을 생성하거나 책을 읽거나 '편집'에서 작업하거나 음성을 학습하는 동안 컴퓨터가 절전 모드로 전환되지 않도록 합니다. 화면은 꺼질 수 있습니다.",
+  "settings.awake_detail": "음성을 생성하거나 책을 읽거나 '편집'이나 '디자인'에서 작업하거나 음성을 학습하는 동안 컴퓨터가 절전 모드로 전환되지 않도록 합니다. 화면은 꺼질 수 있습니다.",
   "settings.general": "일반",
   "settings.autoplay": "결과를 바로 재생",
   "settings.autoplay_detail": "끄면 결과가 소리 없이 만들어지고 '재생'을 누를 때까지 기다립니다.",

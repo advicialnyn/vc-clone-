@@ -176,10 +176,11 @@ fn found(s: &mut AppState, found: BookCast) {
 }
 
 fn failed(s: &mut AppState, e: &protocol::EngineError, why: String) {
-    s.book.search = Run::default();
-    if let Some(item) = running(s)
-        && jobs::not_made(s, item.id, e, why.clone())
-    {
+    let cancelling = std::mem::take(&mut s.book.search).cancelling;
+    let Some(item) = running(s) else { return };
+    if cancelling {
+        s.queue.stopped(item.id);
+    } else if jobs::not_made(s, item.id, e, why.clone()) {
         say_error(s, &item, &why);
     }
 }

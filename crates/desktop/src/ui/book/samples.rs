@@ -237,6 +237,7 @@ pub(super) fn answered(s: &mut AppState, result: &Result<Value, protocol::Engine
     let (Some(run), Some(item)) = (s.book.sampling.take(), running(s)) else { return };
     let take = match result {
         Ok(take) => take,
+        Err(_) if run.cancelling => return s.queue.stopped(item.id),
         Err(e) => {
             jobs::not_made(s, item.id, e, friendly(e));
             return;
@@ -291,7 +292,9 @@ pub(super) fn picked(s: &AppState, path: &Path, role: Role) -> Option<String> {
 /// made anew instead, unless the user picked that one.
 fn adopt(s: &mut AppState, item: &queue::Item, path: &Path, role: Role, take: &Value, asked: Value) {
     let title = item.text.as_str();
-    let Some(mut params) = import_params(title, &item.lang, role, take) else { return };
+    let Some(mut params) = import_params(title, &item.lang, role, take) else {
+        return not_saved(s, item.id, asked, t("book.no_new_voice"));
+    };
     let its = |v: &&VoiceInfo| v.book.as_deref() == Some(title) && v.book_role.as_deref() == Some(role.id());
     let kept = picked(s, path, role);
     if let Some(old) = s.shell.voices.iter().rev().filter(|v| Some(&v.id) != kept.as_ref()).find(its) {
@@ -299,6 +302,8 @@ fn adopt(s: &mut AppState, item: &queue::Item, path: &Path, role: Role, take: &V
     }
     if let Some(req) = shell::request(s, "voices.import", params) {
         s.book.adopting.push(Adopting { req, item: item.id, path: path.to_path_buf(), role, params: asked });
+    } else {
+        not_saved(s, item.id, asked, t("book.no_new_voice"));
     }
 }
 

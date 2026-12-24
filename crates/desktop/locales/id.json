@@ -192,7 +192,7 @@
   "language.choose": "Bahasa",
   "language.system": "Bahasa sistem",
   "settings.awake": "Cegah komputer tertidur",
-  "settings.awake_detail": "Cegah mode tidur saat membuat ucapan, membaca buku, bekerja di Sunting, atau melatih suara. Layar tetap bisa mati.",
+  "settings.awake_detail": "Cegah mode tidur saat membuat ucapan, membaca buku, bekerja di Sunting atau Desain, atau melatih suara. Layar tetap bisa mati.",
   "settings.general": "Umum",
   "settings.autoplay": "Putar hasil begitu dibuat",
   "settings.autoplay_detail": "Jika nonaktif, hasil dibuat tanpa suara dan menunggu sampai Anda menekan Putar.",

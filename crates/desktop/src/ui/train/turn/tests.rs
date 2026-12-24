@@ -980,3 +980,45 @@ fn closing_the_app_saves_a_cancelled_training_as_stopped() {
     let saved = store::open(&folder.path(), "cut off").0.unwrap();
     assert_eq!(saved.items.iter().map(|i| i.status).collect::<Vec<_>>(), [Stopped]);
 }
+
+#[test]
+fn a_voice_with_a_paused_training_does_not_say_cancelling_for_good() {
+    let mut s = app();
+    add(&mut s);
+    cancel(&mut s);
+    answer(&mut s, START, Err(EngineError::new("paused", "x")));
+    assert_eq!((states(&s), s.train.phase.clone()), (vec![("My voice", Paused)], Phase::Idle));
+    assert!(s.train.note.is_none());
+}
+
+#[test]
+fn while_a_training_is_cancelled_neither_pause_nor_cancel_can_be_pressed() {
+    let _heavy = crate::ui::CPU_HEAVY.read().unwrap_or_else(|e| e.into_inner());
+    let mut s = app();
+    add(&mut s);
+    learns(&mut s);
+    s.screen = Screen::Train;
+    let mut rt = window(s);
+    let can = |rt: &Runtime<AppState>| [t("train.pause"), t("train.cancel")].map(|label| labels(rt).contains(&label));
+    assert_eq!(can(&rt), [true, true]);
+    cancel(&mut rt.state);
+    redraw(&mut rt);
+    assert_eq!(can(&rt), [false, false]);
+    pause(&mut rt.state);
+    assert_eq!(methods(&rt.state), [START, "train.cancel"]);
+
+    answer(&mut rt.state, "train.cancel", Err(EngineError::new("internal", "No.")));
+    redraw(&mut rt);
+    assert_eq!((can(&rt), states(&rt.state)[0].1), ([true, true], Running), "the refused cancel gives them back");
+}
+
+#[test]
+fn a_training_that_ends_while_it_is_cancelled_is_done() {
+    let mut s = app();
+    add(&mut s);
+    learns(&mut s);
+    cancel(&mut s);
+    event(&mut s, "train.done", "job-1", json!({ "voice_id": "my-voice", "epochs": 300, "elapsed_s": 3300.0 }));
+    assert_eq!((states(&s), s.train.stopping), (vec![("My voice", Done)], false));
+    assert!(s.train.note.is_none());
+}

@@ -240,10 +240,23 @@ the quick check, and only then delete the old directory.
                                              #  "train.resume" once it goes on from a checkpoint, and "about" holds its
                                              #  "epochs", the "epoch" of the checkpoint, "interrupted" and the
                                              #  "trained_at" its voice had when it was added.
+                                             #  Three more kinds have this shape. "design", a take of Design: "about" holds
+                                             #  "audio_s" (the length of its text, spoken) and the id of the "take" once made.
+                                             #  "cast", the search for who speaks in the book "source": "text" names its chapters
+                                             #  as for a book, "about" holds "audio_s" and "theirs" (another program started it).
+                                             #  "role", a new voice for a role of that book: "about" holds the "role", the
+                                             #  "gender" picked for it, "after_search" (its description comes from the search
+                                             #  before it) and "audio_s".
+                                             #  Two more kinds are books with the fields of "book", which an app that knows
+                                             #  only "book" would treat wrongly. "book_voices" waits for voices still to be made:
+                                             #  "awaits" is {<role>: {"item", "voice"}}, the item that makes the voice and the
+                                             #  voice once it is made. "book_more" is a book.reread or book.add beside the item
+                                             #  that reads the book. Both become "book" when the engine takes them. "numbers" of a
+                                             #  book.reread or book.add are its chapters' numbers in the app's list.
                                              #  An item of another "kind" (a missing one means "speak"), or one
                                              #  that does not parse, is not shown or run and is written back as it was, after
                                              #  the others. "next_id" stays above the ids of all items
-<data>/queue-books/<id>-<time>.json          # the "chapters" of a book item, named by its "text", until the engine has them
+<data>/queue-books/<id>-<time>.json          # the "chapters" of a book or "cast" item, named by its "text", until the engine has them (a book) or it is done
 <data>/queue.unreadable.json                 # a queue.json the app could not read (damaged, or of a newer version), set aside;
                                              #  the app then starts with an empty queue
 <data>/engine.lock                           # OS file lock held by the app or mimvox-server while its engine runs (and by the engine on Unix)

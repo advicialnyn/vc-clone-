@@ -664,3 +664,37 @@ fn a_voice_waits_with_the_gender_of_the_menu_and_the_row_warns_of_an_odd_one() {
     frees(&mut rt.state, id);
     assert_eq!(sent(&rt.state, MAKE)["description"], "female, child", "as it was chosen in the menu");
 }
+
+#[test]
+fn a_sample_cancelled_before_the_engine_refused_it_is_not_made_later() {
+    let not_ready =
+        |reason: &str| EngineError { reason: Some(reason.into()), ..EngineError::new("not_ready", "Later.") };
+    for e in [EngineError::new("busy", "x"), not_ready("loading"), not_ready("paused")] {
+        let mut s = app();
+        add(&mut s, Role::Narrator);
+        cancel(&mut s);
+        answer(&mut s, MAKE, Err(e.clone()));
+        event(&mut s, "models", json!({}));
+        assert_eq!((states(&s)[0].1, making_voice(&s)), (Stopped, false), "{e:?}");
+        assert_eq!(asked(&s), [MAKE, "voices.design_cancel"], "{e:?}");
+    }
+}
+
+#[test]
+fn a_take_that_cannot_be_saved_says_so_and_can_be_made_again() {
+    let no_reference = json!({ "id": "t1", "clear": true, "path": "/d/t1/speech.wav", "duration_s": 4.0 });
+    for (take, connected) in [(no_reference, true), (take(), false)] {
+        let mut s = app();
+        add(&mut s, Role::Narrator);
+        let params = s.queue.items[0].params.clone();
+        if connected {
+            answer(&mut s, MAKE, Ok(take));
+        } else {
+            s.shell.asked = None;
+            answered(&mut s, &Ok(take));
+        }
+        let item = &s.queue.items[0];
+        assert_eq!((item.status, item.error.clone()), (Failed, Some(t("book.no_new_voice"))), "{connected}");
+        assert_eq!((&item.params, toasts(&s)), (&params, vec![t("book.no_new_voice").as_str()]), "{connected}");
+    }
+}
