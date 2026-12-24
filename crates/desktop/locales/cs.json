@@ -2328,7 +2328,7 @@
   "receiver.this_computer": "Tento počítač",
   "receiver.other_computer": "Druhý počítač",
   "receiver.waiting_short": "Čeká se",
-  "receiver.leave_open": "Nechte toto okno otevřené. Hlasy ani texty se tu neukládají.",
+  "receiver.leave_open": "Nechte toto okno otevřené. Hlasy i texty se zde potom smažou.",
   "receiver.turn_on_detail": "Tento počítač bude vytvářet řeč pro Mimvox na jiném počítači. Komerční licenci potřebuje jen ten druhý. Aplikace pak ukazuje jen to, co je k tomu potřeba; vaše hlasy a výsledky zůstanou.",
   "receiver.setup_normal": "Mluvit mým hlasem",
   "receiver.setup_normal_what": "Texty, knihy a videa vaším hlasem, vytvořené na tomto počítači.",

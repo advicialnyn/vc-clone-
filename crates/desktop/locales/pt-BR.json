@@ -2262,7 +2262,7 @@
   "receiver.this_computer": "Este computador",
   "receiver.other_computer": "Outro computador",
   "receiver.waiting_short": "Aguardando",
-  "receiver.leave_open": "Deixe esta janela aberta. As vozes e os textos não ficam guardados aqui.",
+  "receiver.leave_open": "Deixe esta janela aberta. As vozes e os textos são apagados daqui depois.",
   "receiver.turn_on_detail": "Este computador gera fala para o Mimvox em outro computador. Só o outro precisa da licença comercial. O aplicativo mostra então só o necessário para isso; suas vozes e resultados continuam aqui.",
   "receiver.setup_normal": "Falar com a minha voz",
   "receiver.setup_normal_what": "Textos, livros e vídeos com a sua voz, gerados neste computador.",

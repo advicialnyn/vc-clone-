@@ -2196,7 +2196,7 @@
   "receiver.this_computer": "Komputer ini",
   "receiver.other_computer": "Komputer lain",
   "receiver.waiting_short": "Menunggu",
-  "receiver.leave_open": "Biarkan jendela ini terbuka. Suara dan teks tidak disimpan di sini.",
+  "receiver.leave_open": "Biarkan jendela ini terbuka. Suara dan teks dihapus dari sini setelahnya.",
   "receiver.turn_on_detail": "Komputer ini membuat ucapan untuk Mimvox di komputer lain. Hanya komputer lain itu yang memerlukan lisensi komersial. Aplikasi lalu hanya menampilkan yang diperlukan untuk itu; suara dan hasil Anda tetap ada.",
   "receiver.setup_normal": "Bicara dengan suara saya",
   "receiver.setup_normal_what": "Teks, buku, dan video dengan suara Anda, dibuat di komputer ini.",

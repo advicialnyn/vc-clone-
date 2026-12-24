@@ -2328,7 +2328,7 @@
   "receiver.this_computer": "Ten komputer",
   "receiver.other_computer": "Drugi komputer",
   "receiver.waiting_short": "Oczekiwanie",
-  "receiver.leave_open": "Zostaw to okno otwarte. Głosy i teksty nie są tu przechowywane.",
+  "receiver.leave_open": "Zostaw to okno otwarte. Głosy i teksty są tu potem usuwane.",
   "receiver.turn_on_detail": "Ten komputer tworzy mowę dla Mimvox na innym komputerze. Licencji komercyjnej potrzebuje tylko ten drugi. Aplikacja pokazuje wtedy tylko to, co do tego potrzebne; twoje głosy i wyniki zostają.",
   "receiver.setup_normal": "Mówić moim głosem",
   "receiver.setup_normal_what": "Teksty, książki i filmy twoim głosem, tworzone na tym komputerze.",

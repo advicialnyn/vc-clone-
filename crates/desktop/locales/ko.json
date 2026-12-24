@@ -2196,7 +2196,7 @@
   "receiver.this_computer": "이 컴퓨터",
   "receiver.other_computer": "다른 컴퓨터",
   "receiver.waiting_short": "대기 중",
-  "receiver.leave_open": "이 창을 열어 두십시오. 목소리와 텍스트는 여기에 보관되지 않습니다.",
+  "receiver.leave_open": "이 창을 열어 두십시오. 목소리와 텍스트는 작업이 끝나면 여기에서 삭제됩니다.",
   "receiver.turn_on_detail": "이 컴퓨터가 다른 컴퓨터의 Mimvox를 위해 음성을 만듭니다. 상업용 라이선스는 그 다른 컴퓨터에만 필요합니다. 그러면 앱에는 필요한 것만 표시되며, 내 목소리와 결과는 그대로 남습니다.",
   "receiver.setup_normal": "내 목소리로 말하기",
   "receiver.setup_normal_what": "텍스트, 책, 동영상을 내 목소리로 이 컴퓨터에서 만듭니다.",

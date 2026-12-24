@@ -2262,7 +2262,7 @@
   "receiver.this_computer": "This computer",
   "receiver.other_computer": "Other computer",
   "receiver.waiting_short": "Waiting",
-  "receiver.leave_open": "Leave this window open. Voices and texts are not kept here.",
+  "receiver.leave_open": "Leave this window open. Voices and texts are deleted here afterwards.",
   "receiver.turn_on_detail": "It makes speech for Mimvox on another computer. Only that one needs the commercial licence. The app then shows only what helping needs; your voices and results stay.",
   "receiver.setup_normal": "Speak in my voice",
   "receiver.setup_normal_what": "Texts, books and videos in your voice, made on this computer.",

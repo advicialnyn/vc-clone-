@@ -2196,7 +2196,7 @@
   "receiver.this_computer": "このコンピューター",
   "receiver.other_computer": "もう一方",
   "receiver.waiting_short": "待機中",
-  "receiver.leave_open": "このウィンドウは開いたままにしてください。声やテキストはここに残りません。",
+  "receiver.leave_open": "このウィンドウは開いたままにしてください。声やテキストは、終わるとここから削除されます。",
   "receiver.turn_on_detail": "このコンピューターが、別のコンピューターの Mimvox のために音声を作成します。商用ライセンスが必要なのは、相手のコンピューターだけです。アプリにはそれに必要なものだけが表示されます。声と結果はそのまま残ります。",
   "receiver.setup_normal": "自分の声で話す",
   "receiver.setup_normal_what": "テキスト、本、動画をあなたの声で。このコンピューターで作成します。",

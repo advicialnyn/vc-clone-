@@ -2262,7 +2262,7 @@
   "receiver.this_computer": "Bu bilgisayar",
   "receiver.other_computer": "Diğer bilgisayar",
   "receiver.waiting_short": "Bekleniyor",
-  "receiver.leave_open": "Bu pencereyi açık bırakın. Sesler ve metinler burada saklanmaz.",
+  "receiver.leave_open": "Bu pencereyi açık bırakın. Sesler ve metinler sonrasında buradan silinir.",
   "receiver.turn_on_detail": "Bu bilgisayar, başka bir bilgisayardaki Mimvox için konuşma oluşturur. Ticari lisans yalnızca diğer bilgisayar için gerekir. Uygulama o zaman yalnızca gerekenleri gösterir; sesleriniz ve sonuçlarınız kalır.",
   "receiver.setup_normal": "Benim sesimle konuşsun",
   "receiver.setup_normal_what": "Metinler, kitaplar ve videolar sizin sesinizle, bu bilgisayarda oluşturulur.",

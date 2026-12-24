@@ -2262,7 +2262,7 @@
   "receiver.this_computer": "Cet ordinateur",
   "receiver.other_computer": "Autre ordinateur",
   "receiver.waiting_short": "En attente",
-  "receiver.leave_open": "Laissez cette fenêtre ouverte. Les voix et les textes ne sont pas conservés ici.",
+  "receiver.leave_open": "Laissez cette fenêtre ouverte. Les voix et les textes sont ensuite supprimés ici.",
   "receiver.turn_on_detail": "Cet ordinateur crée de la parole pour Mimvox sur un autre ordinateur. Seul l'autre a besoin de la licence commerciale. L'application n'affiche alors que le nécessaire ; vos voix et vos résultats restent.",
   "receiver.setup_normal": "Parler avec ma voix",
   "receiver.setup_normal_what": "Textes, livres et vidéos avec votre voix, créés sur cet ordinateur.",

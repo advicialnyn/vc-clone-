@@ -2196,7 +2196,7 @@
   "receiver.this_computer": "这台电脑",
   "receiver.other_computer": "另一台电脑",
   "receiver.waiting_short": "等待中",
-  "receiver.leave_open": "请保持此窗口打开。声音和文本不会保留在这里。",
+  "receiver.leave_open": "请保持此窗口打开。声音和文本随后会从这里删除。",
   "receiver.turn_on_detail": "这台电脑为另一台电脑上的 Mimvox 生成语音。只有那台电脑需要商用许可证。应用届时只显示所需内容；你的声音和结果都会保留。",
   "receiver.setup_normal": "用我的声音说话",
   "receiver.setup_normal_what": "用你的声音朗读文本、书籍和视频，在这台电脑上生成。",
